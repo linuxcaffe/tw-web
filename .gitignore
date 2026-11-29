@@ -63,3 +63,7 @@ _*
 # User settings — machine-local preferences written by the Settings UI
 settings.json
 
+
+# Claude Code orientation and skills: local only, not published
+CLAUDE.md
+.claude/
