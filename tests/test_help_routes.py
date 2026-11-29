@@ -72,3 +72,11 @@ def test_commands_route_reads_task_commands(client, app_module, monkeypatch):
     assert d['success'] and len(d['commands']) == 4
     args, readonly = calls[0]
     assert readonly and args[-1] == 'commands' and 'rc.context=none' in args
+
+
+def test_page_note_from_front_matter(client):
+    """A page's `note:` (a 2.x/3.x caveat) comes with it; a page without one has ''."""
+    d = client.get('/api/help/page/taskwarrior/3rd-party').get_json()
+    assert d['success'] and 'Taskwarrior 3' in d['note']
+    assert 'note:' not in d['markdown']
+    assert client.get('/api/help/page/taskwarrior/filter').get_json()['note'] == ''

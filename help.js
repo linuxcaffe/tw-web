@@ -14,7 +14,9 @@
           head: "Taskwarrior 2.6.2 commands, as `task commands` lists them here (your own reports included). " +
                 "Most can be run in tw-web's command bar; those that need a terminal open in the console." },
         { id: 'taskwarrior', label: 'Taskwarrior', sub: 'Topics',
-          head: "This is Taskwarrior CLI help (2.6.2). Filters, dates and tags work the same in tw-web's filter and command bars." },
+          head: "Taskwarrior 2.6.2 CLI help, from taskwarrior.org's docs as they stood before 3.0. " +
+                "Filters, dates and tags work the same in tw-web's filter and command bars.",
+          more: ['About these docs', '#taskwarrior/about-docs'] },
     ];
     const FOLDER = { keys: '', 'tw-web': 'tw-web/', commands: 'taskwarrior/commands/', taskwarrior: 'taskwarrior/' };
     // The tab bar: Commands sits under Taskwarrior (Topics | Commands), so three tabs fit a phone
@@ -230,6 +232,11 @@
             el.page.appendChild(make('p', 'help-error', data.error || 'No such help page'));
             return;
         }
+        if (data.note) {   // the page's `note:` front matter: a 2.x/3.x caveat, as text
+            const note = make('p', 'help-note');
+            note.innerHTML = headHtml(data.note);
+            el.page.appendChild(note);
+        }
         el.page.appendChild(renderMarkdown(tab, name, data.markdown));
         const target = anchor && document.getElementById(anchor);
         if (target) target.scrollIntoView();
@@ -252,7 +259,8 @@
         el.head.innerHTML = headHtml(t.head);
         if (t.more) {
             const a = make('a', null, t.more[0]);
-            a.href = t.more[1]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.href = t.more[1];
+            if (!t.more[1].startsWith('#')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
             el.head.append(' ', a);
         }
         Object.values(lists).forEach(l => { l.hidden = true; });

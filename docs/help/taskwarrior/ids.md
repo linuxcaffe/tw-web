@@ -1,6 +1,7 @@
 ---
 title: "ID Numbers"
 category: "Advanced Topics"
+note: "This describes Taskwarrior 2.x, where tasks live in plain-text data files. Taskwarrior 3.x keeps them in a database (TaskChampion), so the file details differ there. tw-web is built and tested against 2.6.2."
 source: "content/docs/ids.md"
 ---
 # ID Numbers

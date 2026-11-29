@@ -406,7 +406,7 @@ Active development. The interface is stable for daily use. Hook integration (PTY
 
 ## Metadata
 
-- License: MIT
+- License: MIT ([LICENSE](LICENSE))
 - Language: Python 3 (Flask), JavaScript (vanilla)
 - Requires: Taskwarrior 2.6.x, Python 3.8+, Flask 2.3+
 - Platforms: Linux, Android/Termux

@@ -76,6 +76,18 @@ check(async pg => {
     await pg.waitForSelector(V + 'details.help-cat');
     expect(await pg.$eval(V + 'details[data-cat="advanced-topics"]', d => d.open), 'category deep link unfolds it');
 
+    // a page's note: (2.x/3.x caveat) shows above it, as text; the Taskwarrior head links About these docs
+    await pg.goto(B + '/help.html#taskwarrior/3rd-party');
+    await pg.waitForSelector('.help-md h1');
+    const note = await pg.textContent('#help-page .help-note');
+    expect((note || '').includes('Taskwarrior 3.x'), 'the 3rd-party note shows: ' + note);
+    expect(await pg.$eval('#help-page .help-note', n => n.nextElementSibling.classList.contains('help-md')), 'note sits above the page');
+    expect((await pg.$$('#help-page .help-note code')).length === 2, 'the note renders `code`');
+    await pg.click('#help-head a:text("About these docs")');
+    await pg.waitForFunction(() => document.querySelector('.help-md h1')?.textContent === 'About these docs');
+    expect(!(await pg.$('#help-page .help-note')), 'a page without a note shows none');
+    expect((await pg.getAttribute('#help-head a', 'target')) === null, 'the About link stays in Help');
+
     // raw HTML in a page is text: served page replaced in the browser only
     await pg.route('**/api/help/page/tw-web/settings', r => r.fulfill({
         contentType: 'application/json',

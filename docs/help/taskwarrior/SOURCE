@@ -34,3 +34,7 @@ Changed since the import (page: what and why):
     references in filters, modifications and calc (due.month:11 fails, (due.year == 2026) works).
   examples.md (2026-11-23): context.width/height → tw.width/height (deprecated in 2.6.0).
   tags.md (2026-11-23): due:today matches the whole day in 2.6.2 (due.is:today for the moment).
+  about-docs.md (2026-11-29): new: where these pages come from, 2.6.2 vs 3.x, what was left
+    out and what's changed (this list, for readers). The Taskwarrior tab's head links it.
+  3rd-party.md, ids.md, terminology.md (2026-11-29): a `note:` in the front matter (help.js
+    shows it above the page) where 2.x's plain-text data files or Taskserver matter.

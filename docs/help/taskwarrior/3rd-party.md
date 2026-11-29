@@ -1,6 +1,7 @@
 ---
 title: "3rd-Party Application Guidelines"
 category: "Integrating with Taskwarrior"
+note: "Written for Taskwarrior 2.x, whose tasks live in plain-text data files (`pending.data`, `completed.data`). Taskwarrior 3.x keeps them in a database (TaskChampion), so the parts about reading the data files don't apply there. awesome-taskwarrior apps, tw-web included, are built and tested against Taskwarrior 2.6.2."
 source: "content/docs/3rd-party.md"
 ---
 # 3rd-Party Application Guidelines

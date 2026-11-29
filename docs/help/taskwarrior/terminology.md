@@ -1,6 +1,7 @@
 ---
 title: "Terminology"
 category: "Configuring Taskwarrior"
+note: "Written for Taskwarrior 2.x. The data-file entries describe 2.x's plain-text files (Taskwarrior 3.x uses a database), and Taskserver (taskd) is no longer maintained: tw-web stations sync with gittw."
 summary: "a glossary of terms"
 source: "content/docs/terminology.md"
 ---

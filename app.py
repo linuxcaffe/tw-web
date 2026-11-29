@@ -1793,13 +1793,14 @@ def get_help_index():
 
 @app.route('/api/help/page/<tab>/<name>')
 def get_help_page(tab, name):
-    """One help page's markdown (front matter removed), by tab and name from the index."""
+    """One help page's markdown (front matter removed), by tab and name from the index, and its
+    `note:` (a caveat help.js shows above the page, as text)."""
     page = _help_index().get(tab, {}).get(name) if _HELP_NAME.fullmatch(name or '') else None
     if not page:
         return jsonify({'success': False, 'error': 'No such help page'}), 404
-    _, body = _help_front(page['path'].read_text(encoding='utf-8'))
+    front, body = _help_front(page['path'].read_text(encoding='utf-8'))
     return jsonify({'success': True, 'tab': tab, 'name': name, 'title': page['title'],
-                    'category': page['category'], 'markdown': body})
+                    'category': page['category'], 'note': front.get('note', ''), 'markdown': body})
 
 
 _help_commands_cache: dict = {}
