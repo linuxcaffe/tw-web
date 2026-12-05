@@ -88,6 +88,27 @@ check(async pg => {
     expect(!(await pg.$('#help-page .help-note')), 'a page without a note shows none');
     expect((await pg.getAttribute('#help-head a', 'target')) === null, 'the About link stays in Help');
 
+    // a picture from images/ shows and loads, and opens full size; one from anywhere else is its alt text
+    await pg.goto(B + '/help.html#tw-web/kanban');
+    await pg.waitForSelector('.help-md img.help-pic');
+    await pg.waitForFunction(() => document.querySelector('.help-md img.help-pic').complete);
+    const pic = await pg.$eval('.help-md img.help-pic', i => [i.getAttribute('src'), i.naturalWidth, i.parentElement.getAttribute('href')]);
+    expect(pic[0] === 'images/kanban-wide.png' && pic[1] > 0, 'Kanban picture loads: ' + JSON.stringify(pic));
+    expect(pic[2] === 'images/kanban-wide.png', 'a tap opens it full size: ' + pic[2]);
+    await pg.route('**/api/help/page/tw-web/sync', r => r.fulfill({
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, markdown: '# S\n\n![far](https://example.com/x.png)\n\n![up](../../../app.png)\n\n![deep](../../../images/x/y.png)\n' }),
+    }));
+    let offsite = false;
+    pg.on('request', r => { if (r.url().includes('example.com')) offsite = true; });
+    await pg.goto(B + '/help.html#tw-web/sync');
+    await pg.waitForSelector('.help-md h1');
+    await sleep(200);
+    expect(!(await pg.$('.help-md img')), 'no picture from outside images/');
+    const alts = await pg.$$eval('.help-md span.help-image', s => s.map(x => x.textContent));
+    expect(JSON.stringify(alts) === '["[image: far]","[image: up]","[image: deep]"]', 'they show as alt text: ' + JSON.stringify(alts));
+    expect(!offsite, 'nothing fetched from the network');
+
     // raw HTML in a page is text: served page replaced in the browser only
     await pg.route('**/api/help/page/tw-web/settings', r => r.fulfill({
         contentType: 'application/json',

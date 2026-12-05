@@ -8,7 +8,7 @@ summary: "Columns from the state UDA, the started and done columns, the Unassign
 The Kanban board lays your tasks out in columns, one for each stage of your work, and you move a task along by dragging its card.
 Press `K` to get here.
 
-[image: the Kanban board with Unassigned, backlog, todo, started, review and done columns]
+![the Kanban board: Unassigned, Backlog, Todo, Started, Review and Done, each with its count](../../../images/kanban-wide.png)
 
 ## Where the columns come from
 

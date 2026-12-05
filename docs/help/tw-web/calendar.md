@@ -8,7 +8,7 @@ summary: "Month, Week and Day; dragging tasks onto times; zoom steps; the Unsche
 The Calendar puts your dated tasks on a grid of days and hours, so you can see a week at a glance and plan it by dragging tasks around.
 Press `C` to get here.
 
-[image: the Week view with blue scheduled blocks, a red due flag, the Unscheduled column at the right and the daylight stripe in the time column]
+![the Month view with the moon's phases on their days, due tasks flagged, and the Unscheduled column at the right](../../../images/calendar-wide.png)
 
 ## Month, Week and Day
 
@@ -115,6 +115,8 @@ The whole page scrolls, with the nav bar, the date row and the day names staying
 Press and hold a task (about a third of a second) to pick it up, then move it; the page stays put.
 A quick sideways swipe goes to the next or previous week, day or month.
 In Week and Day, pinch to step through the zoom steps: spread your fingers for smaller rows, pinch them together for bigger ones; the time between your fingers stays put.
+
+![the Week view on a phone, its parts labelled: the daylight stripe, the solstice and a full moon at their times, scheduled tasks, all-day events and what a tap, a drag and a swipe do](../../../images/calendar-week-callouts-phone.png)
 
 ## See also
 

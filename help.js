@@ -192,10 +192,32 @@
         return { route: '#' + t + '/' + m[2] + (anchor ? '/' + anchor : '') };
     }
 
+    // Pictures come only from the app's images/ folder (help plan step 5), written relative to the
+    // page so GitHub shows them too: ../../../images/x.png → images/x.png. Any other source (the
+    // network, another folder) becomes its alt text, so help never loads from outside and works offline.
+    // Run on the inert template, before the page has the HTML: an <img> starts loading once it's live.
+    function pictures(root) {
+        root.querySelectorAll('img').forEach(img => {
+            const m = (img.getAttribute('src') || '').match(/^(?:\.\.\/)+images\/([a-z0-9][a-z0-9_-]*\.(?:png|svg|jpg|webp))$/);
+            if (!m) { img.replaceWith(make('span', 'help-image', '[image: ' + (img.getAttribute('alt') || '') + ']')); return; }
+            const src = 'images/' + m[1];
+            img.setAttribute('src', src);
+            img.loading = 'lazy';
+            img.className = 'help-pic';
+            const a = make('a');   // a tap opens it full size
+            a.setAttribute('href', src); a.target = '_blank'; a.rel = 'noopener noreferrer';
+            img.replaceWith(a);
+            a.appendChild(img);
+        });
+    }
+
     function renderMarkdown(tab, name, md) {
         const html = marked.parse(md);
         const box = make('div', 'help-md');
-        box.innerHTML = html;
+        const inert = document.createElement('template');   // images in a template don't load yet
+        inert.innerHTML = html;
+        pictures(inert.content);
+        box.appendChild(inert.content);
         box.querySelectorAll('h1, h2, h3, h4').forEach(h => { if (!h.id) h.id = slug(h.textContent); });
         box.querySelectorAll('a[href]').forEach(a => {
             const href = a.getAttribute('href');

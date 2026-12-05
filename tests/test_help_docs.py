@@ -40,9 +40,39 @@ def test_front_matter(page):
     assert front.get('category', '').strip('"'), 'category'
 
 
+IMAGE = re.compile(r'!\[[^\]]*\]\(([^)\s]+)\)')
+IMAGES = ROOT / 'images'
+IMAGE_NAME = re.compile(r'[a-z0-9][a-z0-9_-]*\.(png|svg|jpg|webp)')   # help.js and app.py _IMAGE_RE
+
+
+@pytest.mark.parametrize('page', PAGES, ids=lambda p: str(p.relative_to(HELP)))
+def test_images_resolve(page):
+    """A picture is ![alt](../…/images/x.png), relative to the page (so GitHub shows it), with
+    alt text, and the file is in images/: help.js shows nothing from anywhere else."""
+    text = page.read_text()
+    for target in IMAGE.findall(text):
+        resolved = (page.parent / target).resolve()
+        assert resolved.parent == IMAGES, f'image outside images/: {target}'
+        assert IMAGE_NAME.fullmatch(resolved.name), f'image name help.js refuses: {target}'
+        assert resolved.is_file(), f'missing image {target}'
+    assert '![](' not in text, 'an image without alt text'
+
+
+def test_every_image_is_used():
+    """images/ ships in every clone, forever: nothing in it that no page or app file uses."""
+    used = ' '.join(p.read_text() for p in PAGES)
+    used += ' '.join(p.read_text() for p in ROOT.glob('*.*') if p.suffix in ('.html', '.js', '.json', '.md'))
+    unused = [f.name for f in IMAGES.iterdir() if f.name not in used] if IMAGES.is_dir() else []
+    assert not unused, f'unused images: {unused}'
+
+
 @pytest.mark.parametrize('page', PAGES, ids=lambda p: str(p.relative_to(HELP)))
 def test_links_resolve(page):
-    for target in LINK.findall(page.read_text()):
+    text = page.read_text()
+    pictures = set(IMAGE.findall(text))   # test_images_resolve
+    for target in LINK.findall(text):
+        if target in pictures:
+            continue
         path = target.split('#')[0]
         if not path or re.match(r'(https?|mailto):', path):
             continue
