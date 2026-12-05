@@ -935,12 +935,17 @@ def embed_add():
 
 # Only top-level app assets are served — never subfolders, dotfiles, source,
 # settings or logs (security review S7). A new asset of these types needs no
-# change here.
+# change here. The one subfolder is images/: one level, lowercase names, image
+# files only (help plan step 5: help's pictures, later the logos).
 _ASSET_EXTS = {'.html', '.js', '.css', '.png', '.svg', '.ico', '.woff', '.woff2', '.webmanifest'}
 _ASSET_NAMES = {'manifest.json'}
 _NOT_ASSETS = {'rollup.cm.config.js', 'playwright.config.js', 'codemirror-entry.js'}  # build/dev files
 
+_IMAGE_RE = re.compile(r'images/[a-z0-9][a-z0-9_-]*\.(png|svg|jpg|webp)')
+
 def _is_asset(filename):
+    if _IMAGE_RE.fullmatch(filename):
+        return True
     if '/' in filename or '\\' in filename or filename.startswith('.') or filename in _NOT_ASSETS:
         return False
     return filename in _ASSET_NAMES or Path(filename).suffix.lower() in _ASSET_EXTS

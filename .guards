@@ -14,6 +14,7 @@ app.py:def _help_index
 app.py:_HELP_NAME
 app.py:static_folder=None
 app.py:def _is_asset
+app.py:_IMAGE_RE
 app.py:def _open_allowed
 app.py:def _launch_argv
 app.py:def _runtime_dir

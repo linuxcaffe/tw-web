@@ -141,3 +141,17 @@ def test_app_assets_served(client, path):
 ])
 def test_repo_internals_not_served(client, path):
     assert client.get(path, headers=LOCAL).status_code == 404
+
+
+# S7, help plan step 5: exactly one subfolder, images/, with image files only
+def test_images_folder_served(client):
+    assert client.get('/images/kanban-wide.png', headers=LOCAL).status_code == 200
+
+
+@pytest.mark.parametrize('path', [
+    '/images/../app.py', '/images/..%2Fapp.py', '/images/x/y.png', '/images/.x.png', '/images/x.js',
+    '/images/x.html', '/images/x.mp4', '/images/', '/images', '/images/Kanban.png', '/docs/images/x.png',
+    '/images/kanban-wide.png/', '/images\\kanban-wide.png',
+])
+def test_images_folder_refuses_the_rest(client, path):
+    assert client.get(path, headers=LOCAL).status_code == 404
