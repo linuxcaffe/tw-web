@@ -16,7 +16,7 @@ tw-web, Taskwarrior and your tasks all live on the phone, inside [Termux](https:
 It works offline, on the bus, anywhere.
 The rest of this page is about this way.
 
-[image: tw-web's List on a phone, installed on the home screen]
+![the List on a phone, its parts labelled: menu, filter and command bar, contexts, status bar, sort and the card and line views, and what a card shows: due and scheduled dates, project and tags, priority, an annotation, a recurring instance](../../../images/list-callouts-phone.png)
 
 ## Setting it up
 

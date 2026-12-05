@@ -8,7 +8,7 @@ summary: "Your tasks as cards or rows: sorting, the status buttons, sidebars, ca
 The List is where tw-web starts, and it's the closest thing to running a report on the command line.
 It shows the tasks that match the nav bar's status, context and filter, sorted most urgent first (by default), the same order `task next` would give you.
 
-[image: the List with its Projects sidebar on the left, Tags on the right, and a few cards between]
+![the List with its Projects sidebar on the left, Tags on the right, and tasks as lines between](../../../images/list-wide.png)
 
 Press `L` from any other view to come back here.
 
@@ -36,6 +36,8 @@ The heading over the tasks says how many you're looking at, "12 Pending Tasks", 
 When a text filter is active, it shows beside the heading as a reminder.
 
 ## Cards and rows
+
+![the List on a phone, its parts labelled: menu, filter and command bar, contexts, status bar, sort and the card and line views, and what a card shows: due and scheduled dates, project and tags, priority, an annotation, a recurring instance](../../../images/list-callouts-phone.png)
 
 The two buttons at the right of the heading switch between **cards** (⊞), with room for project, dates, tags and annotations, and **rows** (≡), one line per task.
 The Agenda uses the same choice.

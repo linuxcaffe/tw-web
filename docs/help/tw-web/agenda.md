@@ -8,7 +8,7 @@ summary: "Scheduled and due tasks day by day, with holidays and events on the da
 The Agenda answers "what's coming up?": your dated tasks in order, under a line for each day.
 Press `A` to get here.
 
-[image: the Agenda with an overdue day, TODAY, TOMORROW and a holiday on its date line]
+![the Agenda: overdue days, TODAY and the days ahead, under the message a task change left: gamify's points, smart-nag's nudge and Taskwarrior's project progress](../../../images/agenda-wide.png)
 
 ## What it shows
 
