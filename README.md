@@ -4,6 +4,16 @@ A powerful, mobile-friendly web interface for [Taskwarrior](https://taskwarrior.
 installable as a PWA, usable from any browser, including on Android via Termux.
 Part of the [awesome-taskwarrior](https://github.com/linuxcaffe/awesome-taskwarrior) ecosystem.
 
+![tw-web's List, Kanban, Agenda and Calendar views](images/hero-four-views.png)
+
+**See it move:** a tour on a phone, then the Kanban board on a desktop.
+
+https://github.com/user-attachments/assets/b1ee0ff8-95bd-4476-b287-7e4d948e7510
+
+https://github.com/user-attachments/assets/5cc016df-a4b2-453a-82b4-2a513202ec90
+
+More: [Calendar](https://github.com/user-attachments/assets/fbef8a5c-875c-4ee0-ab14-6dd13556e955) · [Calendar on a phone](https://github.com/user-attachments/assets/1169bf19-1bb8-4ad8-9df1-739c10e2be88) · [List on a phone](https://github.com/user-attachments/assets/079a0c04-4dac-48fc-8aa5-befa90718ee3) · [command bar](https://github.com/user-attachments/assets/779554b7-d4f8-48bb-967e-f5c882132f63) · [sync](https://github.com/user-attachments/assets/c035a874-0c16-477a-8c51-52f76cff63c7)
+
 **On a phone, two ways:**
 - **Connected, over Tailscale:** the phone's browser opens your laptop's tw-web through
   [Tailscale](https://tailscale.com) (`tw-web-launch.sh` listens there; see [Network access](#network-access)).

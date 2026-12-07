@@ -12,6 +12,8 @@ Click the ⇅ button at the left of the filter inputs (or press `f`, then `Enter
 
 [image: the command bar open in the nav bar, with "253 mod project:home" typed]
 
+▶ [Watch the command bar on a phone](https://github.com/user-attachments/assets/779554b7-d4f8-48bb-967e-f5c882132f63) (video, 47 s, on GitHub)
+
 ## Two kinds of line
 
 **A filter** on its own, with no command word, becomes the List's filter:

@@ -24,6 +24,8 @@ Once `~/.task` is a gittw repository, tw-web's Sync works with nothing more to s
 
 [image: the Sync dialog, showing 3 incoming changes from s5, 1 local change, and Sync Now]
 
+▶ [Watch a sync on a phone](https://github.com/user-attachments/assets/c035a874-0c16-477a-8c51-52f76cff63c7) (video, 44 s, on GitHub)
+
 It fetches as it opens, and then tells you:
 
 - what's **coming in** from each other station: "Incoming: 3 changes from s5"

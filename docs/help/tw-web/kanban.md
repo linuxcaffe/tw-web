@@ -10,6 +10,8 @@ Press `K` to get here.
 
 ![the Kanban board: Unassigned, Backlog, Todo, Started, Review and Done, each with its count](../../../images/kanban-wide.png)
 
+▶ [Watch the Kanban board in use](https://github.com/user-attachments/assets/5cc016df-a4b2-453a-82b4-2a513202ec90) (video, 50 s, on GitHub)
+
 ## Where the columns come from
 
 Each column is a value of the `state` [UDA](../taskwarrior/udas.md), which tw-web sets up in its `tw-web.rc` (see [Settings](settings.md#tw-web-rc)).

@@ -10,6 +10,8 @@ Press `C` to get here.
 
 ![the Month view with the moon's phases on their days, due tasks flagged, and the Unscheduled column at the right](../../../images/calendar-wide.png)
 
+▶ [Watch the Calendar in use](https://github.com/user-attachments/assets/fbef8a5c-875c-4ee0-ab14-6dd13556e955) (video, 50 s, on GitHub)
+
 ## Month, Week and Day
 
 The buttons above the grid switch between **Day**, **Week** and **Month**, with ◀ and ▶ either side to step back and forward, and **Today** to come home.
@@ -117,6 +119,8 @@ A quick sideways swipe goes to the next or previous week, day or month.
 In Week and Day, pinch to step through the zoom steps: spread your fingers for smaller rows, pinch them together for bigger ones; the time between your fingers stays put.
 
 ![the Week view on a phone, its parts labelled: the daylight stripe, the solstice and a full moon at their times, scheduled tasks, all-day events and what a tap, a drag and a swipe do](../../../images/calendar-week-callouts-phone.png)
+
+▶ [Watch the Calendar on a phone](https://github.com/user-attachments/assets/1169bf19-1bb8-4ad8-9df1-739c10e2be88) (video, 47 s, on GitHub)
 
 ## See also
 

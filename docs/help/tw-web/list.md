@@ -10,6 +10,8 @@ It shows the tasks that match the nav bar's status, context and filter, sorted m
 
 ![the List with its Projects sidebar on the left, Tags on the right, and tasks as lines between](../../../images/list-wide.png)
 
+▶ [Watch the List on a phone](https://github.com/user-attachments/assets/079a0c04-4dac-48fc-8aa5-befa90718ee3) (video, 44 s, on GitHub)
+
 Press `L` from any other view to come back here.
 
 ## The status and context buttons
