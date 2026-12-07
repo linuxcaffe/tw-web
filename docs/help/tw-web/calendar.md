@@ -8,8 +8,6 @@ summary: "Month, Week and Day; dragging tasks onto times; zoom steps; the Unsche
 The Calendar puts your dated tasks on a grid of days and hours, so you can see a week at a glance and plan it by dragging tasks around.
 Press `C` to get here.
 
-![the Month view with the moon's phases on their days, due tasks flagged, and the Unscheduled column at the right](../../../images/calendar-wide.png)
-
 ▶ [Watch the Calendar in use](https://github.com/user-attachments/assets/fbef8a5c-875c-4ee0-ab14-6dd13556e955) (video, 50 s, on GitHub)
 
 ## Month, Week and Day

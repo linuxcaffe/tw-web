@@ -8,8 +8,6 @@ summary: "Menu → Settings, where it's all kept, and tw-web.rc"
 Most of what you can change about tw-web lives in one place: open the menu (the logo at the left of the nav bar) and choose **Settings**.
 The panel slides out over the page, divided into sections; click a section's heading to unfold it, and again to fold it away. tw-web remembers which ones you left open.
 
-[image: the Settings panel open over the List, with the General and Calendar sections unfolded]
-
 There's no Save button.
 Each change is saved the moment you make it, and a small "Saved" appears beside its section to say so.
 Change your mind? Just change it back.

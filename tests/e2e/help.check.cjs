@@ -89,12 +89,12 @@ check(async pg => {
     expect((await pg.getAttribute('#help-head a', 'target')) === null, 'the About link stays in Help');
 
     // a picture from images/ shows and loads, and opens full size; one from anywhere else is its alt text
-    await pg.goto(B + '/help.html#tw-web/kanban');
+    await pg.goto(B + '/help.html#tw-web/list');
     await pg.waitForSelector('.help-md img.help-pic');
     await pg.waitForFunction(() => document.querySelector('.help-md img.help-pic').complete);
     const pic = await pg.$eval('.help-md img.help-pic', i => [i.getAttribute('src'), i.naturalWidth, i.parentElement.getAttribute('href')]);
-    expect(pic[0] === 'images/kanban-wide.png' && pic[1] > 0, 'Kanban picture loads: ' + JSON.stringify(pic));
-    expect(pic[2] === 'images/kanban-wide.png', 'a tap opens it full size: ' + pic[2]);
+    expect(pic[0] === 'images/list-callouts-phone.png' && pic[1] > 0, 'List callout sheet loads: ' + JSON.stringify(pic));
+    expect(pic[2] === 'images/list-callouts-phone.png', 'a tap opens it full size: ' + pic[2]);
     await pg.route('**/api/help/page/tw-web/sync', r => r.fulfill({
         contentType: 'application/json',
         body: JSON.stringify({ success: true, markdown: '# S\n\n![far](https://example.com/x.png)\n\n![up](../../../app.png)\n\n![deep](../../../images/x/y.png)\n' }),

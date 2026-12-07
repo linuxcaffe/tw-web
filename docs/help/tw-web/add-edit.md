@@ -8,8 +8,6 @@ summary: "The Add and Edit dialog: fields, defaults from the filter, Log, annota
 One dialog does both: adding a new task, and editing one you have.
 Click **+** in the nav bar, or press `a`, to add; click ✏ on a card to edit.
 
-[image: the Add dialog with description, project, tags, priority, dates and the Recur line]
-
 ## The fields
 
 Everything in the dialog is something you could type on a `task add` line:

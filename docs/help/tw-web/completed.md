@@ -13,8 +13,6 @@ Taskwarrior keeps every task you complete or delete, and tw-web lets you look ba
 Click **Completed** or **Deleted** in the status buttons.
 The List shows those tasks newest first, by the date they ended, the way `task completed` does:
 
-[image: the List showing completed tasks, each card starting with its short UUID and end date]
-
 They have no ID numbers any more ([IDs](../taskwarrior/ids.md) belong to pending tasks), so each card starts with its short UUID and the date it ended instead:
 
 ```

@@ -10,8 +10,6 @@ The command bar takes anything you'd type after `task` in a terminal, and does t
 
 Click the ⇅ button at the left of the filter inputs (or press `f`, then `Enter`), and the four inputs give way to one long one.
 
-[image: the command bar open in the nav bar, with "253 mod project:home" typed]
-
 ▶ [Watch the command bar on a phone](https://github.com/user-attachments/assets/779554b7-d4f8-48bb-967e-f5c882132f63) (video, 47 s, on GitHub)
 
 ## Two kinds of line

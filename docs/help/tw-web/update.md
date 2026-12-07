@@ -16,7 +16,7 @@ Under the logo is tw-web's version, like `2.0.0-14-gb7a28d0`, and when there's s
 Update (3 new)
 ```
 
-[image: the side menu with the yellow Update pill under the logo]
+[image: the yellow Update pill under the menu logo, close up]
 
 Hover it for what's new, one line per change.
 Click it, say yes, and tw-web updates itself: the server pulls the new version, restarts if it has to, and the page reloads onto it.

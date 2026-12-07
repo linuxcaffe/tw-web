@@ -8,8 +8,6 @@ summary: "The filter, priority, project and tags inputs, their modifiers, virtua
 The nav bar's four small inputs narrow what every view shows: **filter** (the description), **p..** (priority), **project..** and **tags..**.
 Type in one, and the view follows as you type.
 
-[image: the nav bar's filter inputs with "home" in project and "OVERDUE" in tags]
-
 They work like the filter part of a `task` command line, a little friendlier.
 Typing `home` in the project input and `next` in the tags input is close to:
 

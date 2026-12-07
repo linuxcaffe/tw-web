@@ -8,8 +8,6 @@ summary: "A web face for Taskwarrior 2.6.2: your tasks, hooks and settings, in a
 tw-web is Taskwarrior in a browser.
 It shows the same tasks `task` shows you in a terminal, changes them the same way, and runs the same hooks, but with four views you can click, drag and filter, on a laptop or a phone.
 
-![the List, Kanban, Agenda and Calendar views, two by two](../../../images/hero-four-views.png)
-
 ▶ [Watch a tour on a phone](https://github.com/user-attachments/assets/b1ee0ff8-95bd-4476-b287-7e4d948e7510) (video, 1 min, on GitHub)
 
 It's for [Taskwarrior 2.6.2](../taskwarrior/introduction.md).

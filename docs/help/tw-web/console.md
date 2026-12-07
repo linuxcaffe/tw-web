@@ -8,8 +8,6 @@ summary: "A real terminal under the nav bar: when it opens, hook prompts, a shel
 Some things need a terminal: a hook that asks a question, a bulk change Taskwarrior wants you to confirm, a chart drawn in colour.
 For those, tw-web opens a real terminal, the console, right under the nav bar, on the machine the tw-web server runs on.
 
-[image: the console open under the nav bar, showing "task ghistory.monthly" with its coloured chart]
-
 It's a genuine terminal, not a copy of one, so anything that works in your shell works here.
 
 ## When it opens

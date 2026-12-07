@@ -8,8 +8,6 @@ summary: "Everything behind the logo: About, Projects, Tags, Stats, Settings, Sy
 Click the logo at the left of the nav bar, and the menu slides out from the left.
 With the keyboard: `Esc` puts the focus on the logo, `Enter` opens the menu, `↑` and `↓` move through it, and `Esc` closes it again.
 
-[image: the side menu open, with the version and update pill under the logo]
-
 ## At the top
 
 Under the logo are tw-web's version and, when there's one, the yellow **Update** pill: see [Updating](update.md).
