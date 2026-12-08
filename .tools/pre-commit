@@ -10,13 +10,11 @@
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-SHELL_ASSETS=(
-    index.html styles.css sw.js
-    nav.js tw-api.js tw-filter.js main.js task-card.js task-editor.js task-editor-templates.html
-    agenda.html agenda.js
-    calendar-planner.html calendar-planner.js calendar-planner.css
-    kanban.html about.html help.html
-)
+# The shell assets are sw.js's own SHELL list (plus sw.js), so the two can't drift apart:
+# the hard-coded copy here once missed sun.js, tw-layers.js, help.js and the vendored files.
+mapfile -t SHELL_ASSETS < <(sed -n "/^const SHELL = \[/,/^\];/p" sw.js | grep -o "'[^']*'" | tr -d "'" | grep -vx './')
+SHELL_ASSETS+=(sw.js)
+[[ ${#SHELL_ASSETS[@]} -gt 10 ]] || { echo "pre-commit: couldn't read SHELL from sw.js" >&2; exit 1; }
 
 staged=$(git diff --cached --name-only)
 
