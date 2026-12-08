@@ -133,7 +133,8 @@ async function kbReload(preserveView = false) {
 }
 
 // ── Lanes ─────────────────────────────────────────────────────────────────────
-// The nav filter (TW.filter, the List's rules) applies to every lane, Done too.
+// The nav filter (TW.filter, the List's rules) narrows Unassigned only: it's for finding the cards to
+// pull in. The workflow lanes and Done follow the context alone (user, 2026-12-07).
 function kbNavFilter(tasks) {
     return TW.filter.navTasks(tasks);
 }
@@ -141,17 +142,17 @@ function kbNavFilter(tasks) {
 // A lane's tasks: Done is the completed ones; Unassigned is every pending task whose state is no
 // other lane's (a pending state:done task included: Done is completed tasks now)
 function kbLaneTasks(col, { filtered = true } = {}) {
-    const f = filtered ? kbNavFilter : (x => x);
-    if (col === KB_DONE) return f(kbDoneTasks);
+    if (col === KB_DONE) return kbDoneTasks;
     if (col === '') {
         const lanes = new Set(kbColumns.filter(c => c !== KB_DONE));
-        return f(kbAllTasks.filter(t => !lanes.has(t.state || '')));
+        const una   = kbAllTasks.filter(t => !lanes.has(t.state || ''));
+        return filtered ? kbNavFilter(una) : una;
     }
-    return f(kbAllTasks.filter(t => (t.state || '') === col));
+    return kbAllTasks.filter(t => (t.state || '') === col);
 }
 
 // A lane reordered by hand: `visible` is the new order of the cards on screen. The filter may hide
-// some of the lane, and tasks outside the context are in the saved order too: they keep their
+// some of Unassigned, and tasks outside the context are in the saved order too: they keep their
 // places, and the visible cards fill the slots the visible cards had.
 function _kbReordered(col, visible) {
     const old  = kbManualOrder[col] || [];
@@ -260,9 +261,9 @@ function kbRenderBoard() {
     _kbApplyFocus();
 }
 
-// The nav filter changed (no refetch): redraw every lane, keeping each one's scroll
+// The nav filter changed (no refetch): redraw Unassigned, the one lane it narrows, keeping its scroll
 function kbRerenderLanes() {
-    ['', ...kbColumns].forEach(col => _kbRerenderCol(col));
+    _kbRerenderCol('');
 }
 
 function _kbRerenderCol(col) {

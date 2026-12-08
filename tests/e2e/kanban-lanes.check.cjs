@@ -1,5 +1,5 @@
-// Kanban lanes (2026-11-23): the count is workflow-lane cards / every pending task, and follows the
-// nav filter; the board opens on todo (a phone shows that lane); lanes sort by hand by default,
+// Kanban lanes (2026-11-23): the count is workflow-lane cards / every pending task; the nav filter
+// narrows Unassigned only (2026-12-07: it's for finding cards to pull in), never the workflow lanes or Done; the board opens on todo (a phone shows that lane); lanes sort by hand by default,
 // Done by completion; started starts, done completes, out of done reopens; completed text is green.
 const { check, expect, task, exportOne, B, sleep, cardTexts } = require('./lib.cjs');
 check(async pg => {
@@ -17,12 +17,17 @@ check(async pg => {
     expect(JSON.stringify(shown) === '["todo"]', `a phone shows lanes ${JSON.stringify(shown)}, not todo`);
 
     expect(await count() === '2/7', `count is ${await count()}, want 2/7 (todo's two of 7 pending)`);
-    await pg.evaluate(() => window.twNav.setState({ filter: 'delta' }, { clientOnly: true }));
+    await pg.evaluate(() => window.twNav.setState({ project: 'work' }, { clientOnly: true }));
     await sleep(300);
-    expect(await count() === '1/7', `filtered count is ${await count()}, want 1/7`);
+    expect(await count() === '2/7', `filtered count is ${await count()}, want 2/7 (the filter leaves todo alone)`);
     const todo = await cardTexts(pg, '.kb-col[data-col="todo"]');
-    expect(JSON.stringify(todo) === '["delta home kanban"]', `todo under filter delta: ${JSON.stringify(todo)}`);
-    await pg.evaluate(() => window.twNav.setState({ filter: '' }, { clientOnly: true }));
+    expect(todo.length === 2, `todo under project work: ${JSON.stringify(todo)}, want both cards`);
+    const una = await cardTexts(pg, '.kb-col[data-col=""]');
+    expect(JSON.stringify(una.sort()) === '["alpha work task","epsilon work secs"]',
+        `Unassigned under project work: ${JSON.stringify(una)}`);
+    const doneF = await cardTexts(pg, '.kb-col[data-col="done"]');
+    expect(doneF.includes('eta done kanban'), `Done under project work lost the home task: ${JSON.stringify(doneF)}`);
+    await pg.evaluate(() => window.twNav.setState({ project: '' }, { clientOnly: true }));
     await sleep(300);
 
     const sorts = await pg.evaluate(() => [kbGetSort('todo'), kbGetSort(''), kbGetSort('done')]);

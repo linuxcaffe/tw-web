@@ -55,8 +55,8 @@ Drop either name from your columns and it's an ordinary state again, or no colum
 The first column, **Unassigned**, holds the pending tasks that have no state yet, which is most tasks when you start.
 Drag one into a column to give it that state; drag a card back into Unassigned to clear it (`state:`).
 
-The nav bar's filter and the context narrow every column, as they do on the [List](list.md).
-Type `home` in the project input, and the board shows only the Home tasks.
+The context narrows every column. The nav bar's filter narrows **Unassigned** only: it's how you find the tasks to pull onto the board.
+Type `home` in the project input, and Unassigned shows only the Home tasks, while the columns of work in hand and **done** stay as they are.
 
 The counter in the nav bar counts the cards in the columns between Unassigned and done (the work in hand) out of all your pending tasks, the List's total: `3/40`.
 
@@ -89,7 +89,7 @@ Every column has three small buttons in its header:
 Drag a card up or down within a column and that column switches to **Manual**, keeping the order you made.
 Cards you haven't placed yet come after the ones you have, by urgency. **done** stays in completion order.
 The order is kept by the tw-web server, not in your tasks, so it's the same in every browser.
-Under a filter, a drag reorders the cards you see and leaves the hidden ones where they were. Completed and deleted tasks drop out of the order the next time it's saved.
+Under a filter, a drag in Unassigned reorders the cards you see and leaves the hidden ones where they were. Completed and deleted tasks drop out of the order the next time it's saved.
 
 ## On a phone
 
