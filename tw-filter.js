@@ -242,7 +242,22 @@ TW.recur = (() => {
         return `${name}${secs < 0 ? '-' : '+'}${Math.abs(secs)}s`;
     }
 
-    return { kind, anchorName, offsetDate, offsetExpr };
+    // Whether the hook keeps text as an offset (rwait:due-1mo) rather than a date to convert
+    function isOffset(expr) {
+        return OFFSET.test(String(expr || '').toLowerCase());
+    }
+
+    // The hook's seconds ('due-604800s') in the largest whole unit ('due-1w'); anything else as it is
+    const UNITS = [['w', 604800], ['d', 86400], ['h', 3600], ['min', 60]];
+    function prettyOffset(expr) {
+        const m = /^(due|sched|wait)([+-])(\d+)s$/.exec(String(expr || ''));
+        if (!m || m[3] === '0') return String(expr || '');
+        const secs = Number(m[3]);
+        const [u, n] = UNITS.find(([, n]) => secs % n === 0) || ['s', 1];
+        return `${m[1]}${m[2]}${secs / n}${u}`;
+    }
+
+    return { kind, anchorName, offsetDate, offsetExpr, isOffset, prettyOffset };
 })();
 
 // ── TW.edate ──────────────────────────────────────────────────────────────────

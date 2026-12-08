@@ -36,12 +36,16 @@
                 <input type="text" id="task-editor-deps" placeholder="deps: 42,55  parent: -12" autocomplete="off">
             </div>
 
+            <!-- Rows 4-6: the four dates are text, sent to task as typed (eom, friday, due-2d,
+                 2030-01-20T09:00): task is the judge. The calendar button fills a plain date. On a
+                 template, wait/scheduled/until hold the hook's offset (due-1w) and show its date. -->
             <!-- Row 4: Due 70% | due_duration 30% -->
             <div class="te-row te-row-7-3">
                 <div class="te-date-field">
                     <small>Due</small>
                     <div class="te-date-row">
-                        <input type="datetime-local" id="task-editor-due">
+                        <input type="text" id="task-editor-due" placeholder="eom, friday, 2030-01-20" autocomplete="off" spellcheck="false">
+                        <label class="te-pick" data-fills="task-editor-due" title="Pick a date"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.3"/></svg><input type="datetime-local" tabindex="-1" aria-label="Pick a date"></label>
                         <button type="button" class="te-clr" data-clears="task-editor-due" title="Clear">×</button>
                     </div>
                 </div>
@@ -51,9 +55,10 @@
             <!-- Row 5: Scheduled 70% | sched_duration 30% -->
             <div class="te-row te-row-7-3">
                 <div class="te-date-field">
-                    <small>Scheduled</small>
+                    <small>Scheduled <span class="te-dt-resolved" data-for="task-editor-scheduled" style="display:none"></span></small>
                     <div class="te-date-row">
-                        <input type="datetime-local" id="task-editor-scheduled">
+                        <input type="text" id="task-editor-scheduled" placeholder="tomorrow, due-1d" autocomplete="off" spellcheck="false">
+                        <label class="te-pick" data-fills="task-editor-scheduled" title="Pick a date"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.3"/></svg><input type="datetime-local" tabindex="-1" aria-label="Pick a date"></label>
                         <button type="button" class="te-clr" data-clears="task-editor-scheduled" title="Clear">×</button>
                     </div>
                 </div>
@@ -63,16 +68,18 @@
             <!-- Row 6: Wait date | Until date -->
             <div class="te-row">
                 <div class="te-date-field">
-                    <small>Wait</small>
+                    <small>Wait <span class="te-dt-resolved" data-for="task-editor-wait" style="display:none"></span></small>
                     <div class="te-date-row">
-                        <input type="datetime-local" id="task-editor-wait">
+                        <input type="text" id="task-editor-wait" placeholder="due-2d, monday" autocomplete="off" spellcheck="false">
+                        <label class="te-pick" data-fills="task-editor-wait" title="Pick a date"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.3"/></svg><input type="datetime-local" tabindex="-1" aria-label="Pick a date"></label>
                         <button type="button" class="te-clr" data-clears="task-editor-wait" title="Clear">×</button>
                     </div>
                 </div>
                 <div class="te-date-field">
-                    <small>Until</small>
+                    <small>Until <span class="te-dt-resolved" data-for="task-editor-until" style="display:none"></span></small>
                     <div class="te-date-row">
-                        <input type="datetime-local" id="task-editor-until">
+                        <input type="text" id="task-editor-until" placeholder="due+1w, eoy" autocomplete="off" spellcheck="false">
+                        <label class="te-pick" data-fills="task-editor-until" title="Pick a date"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.3"/></svg><input type="datetime-local" tabindex="-1" aria-label="Pick a date"></label>
                         <button type="button" class="te-clr" data-clears="task-editor-until" title="Clear">×</button>
                     </div>
                 </div>

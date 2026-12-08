@@ -263,6 +263,29 @@ class TaskEditor {
             });
         });
 
+        // Calendar buttons: a picker over the text field, which it fills with a plain date. Tapping
+        // the (transparent) picker opens it on a phone; showPicker opens it from a mouse click.
+        this.modal.querySelectorAll('.te-pick').forEach(lbl => {
+            const picker = lbl.querySelector('input');
+            const target = this.modal.querySelector('#' + lbl.dataset.fills);
+            if (!picker || !target) return;
+            picker.addEventListener('click', () => {
+                const v = target.value.trim();
+                picker.value = TaskEditor.ISO_DATE.test(v) ? (v.length === 10 ? v + 'T00:00' : v) : '';
+                try { picker.showPicker?.(); } catch {}
+            });
+            picker.addEventListener('change', (e) => {
+                e.stopPropagation();
+                if (!picker.value) return;
+                target.value = TaskEditor.readable(picker.value);
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+                target.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        });
+        // A template's offsets show the date they give, as they or the anchor change
+        ['#task-editor-due', '#task-editor-scheduled', '#task-editor-wait', '#task-editor-until'].forEach(sel =>
+            this.modal.querySelector(sel)?.addEventListener('input', () => this._templateNotes()));
+
         // Populate state dropdown from kanban columns
         this._loadStateOptions();
 
@@ -657,10 +680,16 @@ class TaskEditor {
                     { detail: { message: 'No changes', type: 'info' } }));
                 return;
             }
-            if (TW.recur.kind(this.currentTask) === 'template') this._relativeDates(taskData);
+            if (TW.recur.kind(this.currentTask) === 'template')
+                this._relativeDates(taskData, TW.recur.anchorName(this.currentTask));
             taskData.id = this.currentTask.id;
             taskData.uuid = this.currentTask.uuid;
         }
+
+        // A new template: offsets go to rwait/rscheduled/runtil as typed (task would turn
+        // wait:due-1mo into 30 days before the hook saw it). The hook anchors on due, else scheduled.
+        if (!this.currentTask && taskData.r)
+            this._relativeDates(taskData, taskData.due ? 'due' : 'sched', true);
 
         this.saveTask(taskData, this.currentTask !== null);
     }
@@ -768,11 +797,9 @@ class TaskEditor {
     }
     
     formatDateForTask(dateString) {
-        // datetime-local value → a Taskwarrior date
-        if (!dateString) return '';
-        
-        // Add seconds if missing
-        return dateString.length === 16 ? `${dateString}:00` : dateString;
+        // The field's text, as typed (task is the judge); an ISO date-time gets its seconds
+        const v = String(dateString || '').trim();
+        return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? `${v}:00` : v;
     }
 
     formatDateForInput(dateString) {
@@ -792,10 +819,14 @@ class TaskEditor {
         }
         if (isNaN(date.getTime())) return '';
 
-        const pad = n => String(n).padStart(2, '0');
-        return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}` +
-               `T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        return TaskEditor.readable(this._localInput(date));
     }
+
+    // A date in the form task reads back unchanged: 2030-01-20T14:30, or 2030-01-20 at midnight
+    static readable(v) {
+        return String(v || '').replace(/T00:00(:00)?$/, '');
+    }
+    static get ISO_DATE() { return /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/; }
 
     
     
@@ -824,6 +855,7 @@ class TaskEditor {
         rend.classList.toggle('te-dt-empty', !rend.value);
         if (kind === 'instance') this._showTemplateNote(task);
         else this._recurHints();
+        this._templateNotes();
     }
 
     // Hints, never blocks: a rule needs a due or scheduled date, a chain takes no until
@@ -857,7 +889,11 @@ class TaskEditor {
     _dateHints() {
         const note = this.modal?.querySelector('#te-date-note');
         if (!note) return;
-        const val = id => this.modal.querySelector('#task-editor-' + id)?.value || '';   // datetime-local: sorts as text
+        // Only dates written as dates (ISO sorts as text); eom or due-2d are task's to work out
+        const val = id => {
+            const v = (this.modal.querySelector('#task-editor-' + id)?.value || '').trim();
+            return TaskEditor.ISO_DATE.test(v) ? v : '';
+        };
         const hints = [];
         if (val('scheduled') && val('due') && val('scheduled') > val('due'))
             hints.push('Scheduled is after due: the Agenda and Calendar show it at the due date.');
@@ -886,34 +922,51 @@ class TaskEditor {
         note.appendChild(link);
     }
 
-    // A template stores wait, until and the other date as offsets from its anchor: show them as dates
+    // A template keeps wait, until and the other date as offsets from its anchor (rwait:due-604800s):
+    // show them as offsets (due-1w), with the date each gives beside it (_templateNotes)
     _fillTemplateDates(task) {
-        const name = TW.recur.anchorName(task);
-        const anchor = this._twDate(name === 'sched' ? task.scheduled : task.due);
-        if (!anchor) return;
         const set = (id, expr) => {
             const el = this.modal.querySelector('#task-editor-' + id);
-            const d = expr && TW.recur.offsetDate(anchor, expr);
-            if (el && d) el.value = this._localInput(d);
+            if (el && expr) el.value = TW.recur.prettyOffset(expr);
         };
         set('wait', task.rwait);
         set('until', task.runtil);
-        if (name === 'due') set('scheduled', task.rscheduled);
+        if (TW.recur.anchorName(task) === 'due') set('scheduled', task.rscheduled);
     }
 
-    // …and save the ones changed as offsets from the anchor the form now holds (quietly: the
-    // hook keeps an existing rwait over a new absolute wait, so dates can't go as dates)
-    _relativeDates(taskData) {
-        const name = TW.recur.anchorName(this.currentTask);
-        const anchorVal = this.modal.querySelector(name === 'sched' ? '#task-editor-scheduled' : '#task-editor-due')?.value;
-        const anchor = anchorVal ? new Date(anchorVal) : null;
-        const fields = { wait: 'rwait', until: 'runtil' };
-        if (name === 'due') fields.scheduled = 'rscheduled';
-        for (const [abs, rel] of Object.entries(fields)) {
+    // The template fields an offset can go to: wait, until, and scheduled unless it's the anchor
+    _templateFields(anchorName) {
+        return anchorName === 'sched' ? { wait: 'rwait', until: 'runtil' }
+                                      : { wait: 'rwait', until: 'runtil', scheduled: 'rscheduled' };
+    }
+
+    // Beside a template's offsets, the date each gives from the anchor the form holds
+    _templateNotes() {
+        const tpl = TW.recur.kind(this.currentTask) === 'template';
+        const name = tpl ? TW.recur.anchorName(this.currentTask) : 'due';
+        const fields = tpl ? this._templateFields(name) : {};
+        const anchorVal = (this.modal?.querySelector(name === 'sched' ? '#task-editor-scheduled' : '#task-editor-due')?.value || '').trim();
+        const anchor = TaskEditor.ISO_DATE.test(anchorVal) ? new Date(anchorVal.length === 10 ? anchorVal + 'T00:00' : anchorVal) : null;
+        this.modal?.querySelectorAll('.te-dt-resolved').forEach(note => {
+            const id = note.dataset.for.replace('task-editor-', '');
+            const v = (this.modal.querySelector('#' + note.dataset.for)?.value || '').trim();
+            const d = id in fields && anchor && TW.recur.isOffset(v) ? TW.recur.offsetDate(anchor, v) : null;
+            note.textContent = d ? '→ ' + TaskEditor.readable(this._localInput(d)).replace('T', ' ') : '';
+            note.style.display = d ? '' : 'none';
+        });
+    }
+
+    // …and save them: an offset the hook keeps (due-1mo: calendar months) goes to the template
+    // field as typed; anything else (eom, 2030-01-20) to the field itself for the hook to convert,
+    // with the template field cleared, or the hook would keep the old offset over it.
+    // isNew: a new template, whose fields hold nothing to clear.
+    _relativeDates(taskData, anchorName, isNew = false) {
+        for (const [abs, rel] of Object.entries(this._templateFields(anchorName))) {
             if (!(abs in taskData)) continue;
-            const v = taskData[abs];
-            delete taskData[abs];
-            taskData[rel] = v && anchor ? TW.recur.offsetExpr(name, anchor, new Date(v)) : '';
+            const v = String(taskData[abs] || '').trim();
+            if (TW.recur.isOffset(v)) { delete taskData[abs]; taskData[rel] = v; }
+            else if (!v) { delete taskData[abs]; if (!isNew) taskData[rel] = ''; }
+            else if (!isNew) taskData[rel] = '';
         }
     }
 

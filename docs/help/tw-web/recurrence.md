@@ -75,7 +75,10 @@ To mend one made on the wrong station, run `task <id> modify r:` and then `task 
 
 ## Editing a template
 
-A template's Wait, Scheduled and Until show as dates, as you'd expect, but they're saved as offsets from its anchor date, the due date or else the scheduled one (`rwait:due-604800s`), so every later instance gets them at the same distance.
+A template keeps its Wait, Scheduled and Until as offsets from its anchor date, the due date or else the scheduled one, so every later instance gets them at the same distance.
+The dialog shows them that way, `due-1w`, with the date the offset gives beside the label (`Wait → 2030-01-24 09:00`).
+Type an offset (`due-2d`, `due-1mo`) and it's kept as you typed it, so `due-1mo` is a calendar month before each instance.
+Type anything else (`monday`, `2030-01-24`) and the hook turns it into an offset in seconds; the same goes for an offset typed on the command line as `wait:due-1mo`, which Taskwarrior has already made 30 days.
 Change the template, and the instances from then on follow.
 
 ## Editing an instance

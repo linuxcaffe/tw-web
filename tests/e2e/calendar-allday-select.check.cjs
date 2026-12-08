@@ -13,6 +13,6 @@ check(async pg => {
         sched: document.querySelector('#task-editor-scheduled').value,
         dur:   document.querySelector('#task-editor-sched-duration')?.value || '',
     }));
-    expect(/T00:00$/.test(v.sched), `scheduled prefilled as ${v.sched}`);
+    expect(/^\d{4}-\d{2}-\d{2}$/.test(v.sched), `scheduled prefilled as ${v.sched}`);   // midnight: the date alone
     expect(v.dur === '', `sched_duration prefilled as ${v.dur}`);
 });

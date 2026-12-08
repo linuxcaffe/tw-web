@@ -2,7 +2,7 @@
 // decides, the editor fills, hints and reports.
 //  - Add with a rule makes a template (and the hook its first instance), with type and end.
 //  - Chain greys until and hints; a chain with until goes to the hook, whose refusal is shown.
-//  - A template's wait shows as a date (anchor + rwait) and saves back as an offset.
+//  - A template's wait shows as its offset (due-1w); a date typed there the hook converts.
 //  - An instance hides the line for its template's rule; its edit shows the hook's note.
 const { check, expect, task, B, sleep, withRecurrence } = require('./lib.cjs');
 
@@ -63,7 +63,7 @@ check(async pg => withRecurrence(async () => {
     await sleep(300);
     expect(await pg.inputValue('#task-editor-r') === '1mo', 'template rule not shown');
     const wait = await pg.inputValue('#task-editor-wait');
-    expect(wait === '2030-01-24T09:00', 'template wait not anchor - 7d: ' + wait);
+    expect(wait === 'due-1w', 'template wait not its offset: ' + wait);   // editor-date-text: the date beside it
     await pg.fill('#task-editor-wait', '2030-01-29T09:00');
     await pg.click('#task-editor-save');
     await sleep(2500);

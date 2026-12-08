@@ -257,7 +257,8 @@ function handleSelect(info) {
     }
     if (!taskEditor) return;
 
-    const localDT = toLocalISOString(info.start).slice(0, 16);   // datetime-local: no seconds
+    // As the editor shows dates: 2030-01-20T09:00, or the date alone at midnight (all-day)
+    const localDT = toLocalISOString(info.start).slice(0, 16).replace(/T00:00$/, '');
     const mins    = info.allDay ? 0 : Math.round((info.end - info.start) / 60000);
 
     taskEditor.show(null);   // open as new task (clears form)

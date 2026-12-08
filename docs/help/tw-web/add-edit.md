@@ -25,7 +25,12 @@ Everything in the dialog is something you could type on a `task add` line:
 | Wait, Until | hide until, expire at | `wait:due-7d until:due+2d` |
 | Recur | a recurring rule (see [Recurrence](recurrence.md)) | `r:1w` |
 
-The date fields are your browser's date-and-time pickers; each has a **×** to clear it.
+The four date fields take what the command line takes, as you'd type it there: `eom`, `friday`, `tomorrow+9h`, `2026-12-20`, `2026-12-20T14:30`, or another date of the same task, `due-2d`.
+Taskwarrior works them out when you save, and if it can't read one, its message shows and nothing is saved.
+A date that refers to another is worked out from what the dialog holds, whatever order you filled them in: `wait: due-2d` is two days before the due date you just typed.
+It's worked out once: move the due date later and the wait stays where it was.
+The calendar button beside each field picks a plain date, and **×** clears it.
+A saved date shows as `2026-12-20T14:30`, or `2026-12-20` at midnight.
 A duration is written as Taskwarrior writes them: `30min`, `1h`, `1h30min`, `2d` (see [Durations](../taskwarrior/durations.md)).
 What the fields mean is on [Using Dates Effectively](../taskwarrior/using_dates.md).
 

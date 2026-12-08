@@ -151,6 +151,25 @@ t('offset expr: seconds from the anchor, signed', () => {
     eq(R.offsetExpr('due', new Date(2030, 0, 31, 9), new Date(2030, 0, 24, 9)), 'due-604800s');
     eq(R.offsetExpr('sched', new Date(2030, 0, 31, 9), new Date(2030, 0, 31, 11)), 'sched+7200s');
 });
+t('is offset: what the hook keeps as an offset', () => {
+    for (const x of ['due-2d', 'sched+1w', 'due-1mo', 'wait-90min', 'due-604800s', 'DUE-2D'])
+        eq(R.isOffset(x), true);
+    for (const x of ['eom', 'scheduled-2h', 'until+1d', 'due', '2030-01-02', '', null])
+        eq(R.isOffset(x), false);
+});
+t('pretty offset: the hook seconds in the largest whole unit', () => {
+    eq(R.prettyOffset('due-604800s'), 'due-1w');
+    eq(R.prettyOffset('due-1209600s'), 'due-2w');
+    eq(R.prettyOffset('due-172800s'), 'due-2d');
+    eq(R.prettyOffset('sched+7200s'), 'sched+2h');
+    eq(R.prettyOffset('due-5400s'), 'due-90min');
+    eq(R.prettyOffset('due-90s'), 'due-90s');
+    eq(R.prettyOffset('due+0s'), 'due+0s');
+});
+t('pretty offset: anything else as it is', () => {
+    eq(R.prettyOffset('due-1mo'), 'due-1mo'); eq(R.prettyOffset('due-7d'), 'due-7d');
+    eq(R.prettyOffset(''), ''); eq(R.prettyOffset(undefined), '');
+});
 t('anchor name: ranchor sched, else due', () => { eq(R.anchorName({ ranchor: 'sched' }), 'sched'); eq(R.anchorName({ ranchor: 'due' }), 'due'); eq(R.anchorName({}), 'due'); });
 
 // TW.edate: the one date a task shows at in the Agenda and Calendar (tw:docs/tw-web-edate-plan.md)

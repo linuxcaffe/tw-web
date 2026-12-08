@@ -23,6 +23,7 @@ app.py:def _private_dir
 # ── The one path to `task` (timeout, rc.confirmation=no, readonly → rc.hooks=off) ──
 app.py:def run_task_command
 app.py:readonly=True
+app.py:def _date_args
 
 # ── Fleet contract shared with hooks (names must not change) ─────────────────
 app.py:TW_NOINTERACT
@@ -87,6 +88,8 @@ tw-filter.js:function setVirtual
 tw-filter.js:function virtualTerms
 tw-filter.js:function offsetDate
 tw-filter.js:function offsetExpr
+tw-filter.js:function isOffset
+tw-filter.js:function prettyOffset
 sun.js:TW.sun =
 calendar-planner.js:function paintDaylight
 app.py:TW_VIRTUAL_TAGS

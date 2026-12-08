@@ -1985,6 +1985,30 @@ def delete_task(task_id):
 # wait, until and scheduled relative to its anchor (`due-604800s`)
 RECUR_KEYS = ('r', 'type', 'rend', 'rwait', 'runtil', 'rscheduled')
 
+# The four date fields, sent as typed (eom, friday, due-2d, 2026-12-20): task is the judge.
+# 2.6.2 works a reference like wait:due-2d out once, left to right, against the values set so far
+# in the same command (else the stored one), so a referenced date goes before the one that refers
+# to it. A circle goes in the routes' own order, for task to decide.
+DATE_FIELDS = ('due', 'scheduled', 'wait', 'until')
+_DATE_REF = re.compile(r'\b(due|scheduled|sched|wait|until)\b')
+
+
+def _date_args(data, present=lambda data, k: k in data):
+    """The date fields present in data as task arguments ('wait:' clears), referenced first."""
+    fields = [k for k in DATE_FIELDS if present(data, k)]
+    refs = {k: {('scheduled' if m == 'sched' else m) for m in _DATE_REF.findall(str(data[k] or '').lower())}
+                  & set(fields) - {k}
+            for k in fields}
+    ordered = []
+    while fields:
+        ready = next((k for k in fields if not refs[k] - set(ordered)), None)
+        if ready is None:              # a circle: the rest as they are
+            ordered += fields
+            break
+        ordered.append(ready)
+        fields.remove(ready)
+    return [f'{k}:{data[k]}' if data[k] else f'{k}:' for k in ordered]
+
 
 def _export_one(ref):
     """One task's export by ID or UUID, or None."""
@@ -2059,12 +2083,6 @@ def modify_task(task_id):
             return jsonify({'success': False, 'message': str(e), 'error': str(e)}), 400
         modifications += terms
 
-    if 'due' in data:
-        modifications.append(f'due:{data["due"]}' if data['due'] else 'due:')
-
-    if 'scheduled' in data:
-        modifications.append(f'scheduled:{data["scheduled"]}' if data['scheduled'] else 'scheduled:')
-
     if 'priority' in data:
         modifications.append(f'priority:{data["priority"]}' if data['priority'] else 'priority:')
 
@@ -2087,11 +2105,8 @@ def modify_task(task_id):
         if data['depends']:
             modifications.append(f'depends:{data["depends"]}')
 
-    if 'wait' in data:
-        modifications.append(f'wait:{data["wait"]}' if data['wait'] else 'wait:')
 
-    if 'until' in data:
-        modifications.append(f'until:{data["until"]}' if data['until'] else 'until:')
+    modifications += _date_args(data)
 
     # Recurrence (recurrence-overhaul): the rule, its type and end, and a template's dates
     # relative to its anchor. The hook checks them all; an empty value clears.
@@ -2321,11 +2336,7 @@ def add_task():
         except ValueError as e:
             return jsonify({'success': False, 'error': str(e)}), 400
 
-    if data.get('due'):
-        args.append(f'due:{data["due"]}')
-
-    if data.get('scheduled'):
-        args.append(f'scheduled:{data["scheduled"]}')
+    args += _date_args(data, lambda data, k: bool(data.get(k)))
 
     if data.get('priority'):
         args.append(f'priority:{data["priority"]}')
@@ -2345,11 +2356,6 @@ def add_task():
     if data.get('depends'):
         args.append(f'depends:{data["depends"]}')
 
-    if data.get('wait'):
-        args.append(f'wait:{data["wait"]}')
-
-    if data.get('until'):
-        args.append(f'until:{data["until"]}')
 
     # Recurrence (recurrence-overhaul): r makes the new task a template; the hook does the rest
     if data.get('r'):
@@ -2409,10 +2415,8 @@ def log_task():
             args += _tag_args(data['tags'])
         except ValueError as e:
             return jsonify({'success': False, 'error': str(e)}), 400
-    if data.get('due'):
-        args.append(f'due:{data["due"]}')
-    if data.get('scheduled'):
-        args.append(f'scheduled:{data["scheduled"]}')
+    args += _date_args({k: data.get(k) for k in ('due', 'scheduled')},
+                       lambda data, k: bool(data.get(k)))
     if data.get('priority'):
         args.append(f'priority:{data["priority"]}')
     if data.get('project'):
