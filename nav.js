@@ -1285,9 +1285,15 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 setTimeout(() => document.dispatchEvent(new CustomEvent('tw-open-add')), 300));
         }
 
-        // Count + add area → open add dialog
-        document.getElementById('tw-add-area').addEventListener('click', () =>
-            document.dispatchEvent(new CustomEvent('tw-open-add')));
+        // Count + add area → open add dialog; a double tap is one tap (the editor also
+        // ignores an Add while one is open or opening)
+        let _addTapAt = 0;
+        document.getElementById('tw-add-area').addEventListener('click', () => {
+            const now = Date.now();
+            if (now - _addTapAt < 700) return;
+            _addTapAt = now;
+            document.dispatchEvent(new CustomEvent('tw-open-add'));
+        });
 
         // Context buttons
         document.getElementById('tw-ctx-btns').addEventListener('click', e => {

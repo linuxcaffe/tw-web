@@ -25,9 +25,11 @@ class TaskEditor {
     
     init() {
         this.createModal();
-        this.bindEvents();
     }
     
+    // One modal, one template, one render, one set of listeners, however often show() is
+    // called before the template arrives: a double tap on + on a slow phone used to build a
+    // second dialog (createModal again from show), whose buttons were never bound.
     createModal() {
         // Remove an existing modal with this id
         const existingModal = document.getElementById(this.options.modalId);
@@ -42,15 +44,27 @@ class TaskEditor {
         document.body.appendChild(modal);
         this.modal = modal;
         
-        // Load and apply the template
-        this.loadTemplate().then(() => {
-            if (this.template) {
-                this.renderModal();
-            }
-        });
+        this._rendered = false;
+        this._ensureRendered();
+    }
+
+    // The render, started once and shared; a failed load is tried again on the next show()
+    _ensureRendered() {
+        if (this._rendered) return Promise.resolve(true);
+        if (!this._loading) {
+            this._loading = this.loadTemplate().then(() => {
+                if (this.template && !this._rendered) this.renderModal();
+                if (!this._rendered) this._loading = null;
+                return this._rendered;
+            });
+        }
+        return this._loading;
     }
     
     async loadTemplate() {
+        // Another editor on the page may have fetched it already
+        const have = document.querySelector('template#task-editor-modal');
+        if (have) { this.template = have; return; }
         try {
             const response = await fetch('task-editor-templates.html');
             const html = await response.text();
@@ -71,7 +85,8 @@ class TaskEditor {
     }
     
     renderModal() {
-        if (!this.template) return;
+        if (!this.template || this._rendered) return;
+        this._rendered = true;
         
         const templateContent = this.template.content.cloneNode(true);
         this.modal.appendChild(templateContent);
@@ -79,7 +94,8 @@ class TaskEditor {
         // Fill the template's text slots
         this.populateTemplate();
         
-        // Re-bind events after rendering
+        // Bind once, after rendering (binding before it found nothing but doubled the
+        // backdrop and Escape listeners)
         this.bindEvents();
     }
     
@@ -197,7 +213,8 @@ class TaskEditor {
         
         // Close on a click outside
         this.modal.addEventListener('click', (e) => {
-            if (e.target === this.modal) {
+            // not the second tap of the double tap that opened it
+            if (e.target === this.modal && Date.now() - (this._shownAt || 0) > 700) {
                 this.hide();
             }
         });
@@ -297,6 +314,16 @@ class TaskEditor {
     }
     
     async show(task = null) {
+        // A second + (or a) while Add is open, or still opening: keep what's typed, refocus
+        if (!task && (this._opening === 'add' || (this.isOpen() && !this.currentTask))) {
+            this.modal?.querySelector('#task-editor-description')?.focus();
+            return;
+        }
+        this._opening = task ? 'edit' : 'add';
+        try { await this._show(task); } finally { this._opening = null; }
+    }
+
+    async _show(task) {
         // Edit from the server's copy, not the one the card was drawn from: it may be older,
         // and the save below sends only what differs from what the form showed (bug 2).
         if (task?.uuid) {
@@ -307,11 +334,9 @@ class TaskEditor {
         }
         this.currentTask = task;
 
-        // Make sure the modal and its template are loaded
-        if (!this.modal || !this.template) {
-            this.createModal();
-            return;
-        }
+        // Wait for the one render (never build a second modal). Only when it isn't there yet:
+        // an Add on a rendered editor opens synchronously, and embed-add fills it straight after.
+        if (!this._rendered && !(await this._ensureRendered())) return;
 
         const title = this.modal.querySelector('#task-editor-title');
         const texts = this.getTexts();
@@ -331,6 +356,7 @@ class TaskEditor {
         if (logBtn) logBtn.style.display = task ? 'none' : '';
 
         this.modal.style.display = 'block';
+        this._shownAt = Date.now();
 
         setTimeout(() => {
             const descField = this.modal.querySelector('#task-editor-description');
@@ -338,6 +364,10 @@ class TaskEditor {
         }, 80);
     }
     
+    isOpen() {
+        return this.modal?.style.display === 'block';
+    }
+
     showForTask(task) {
         this.show(task);
     }
