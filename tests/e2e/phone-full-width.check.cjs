@@ -1,9 +1,9 @@
-// On a phone the List, Agenda and Kanban cards reach both edges of the screen: they sat in a panel inside a
-// margin, 40 px a side on the List (dev task 129). A wide window keeps the panel. The closed side menu
+// On a phone the List, Agenda and Kanban cards use the screen's width: they sat in a panel inside a margin, 40 px
+// a side on the List (dev task 129). They keep 8 px a side, so the due, scheduled and annotated stripes show. A wide window keeps the panel. The closed side menu
 // casts no shadow on the page.
 const { check, expect, B } = require('./lib.cjs');
 const PAGES = [['List', '/', '#tasks-container .task-card'], ['Agenda', '/agenda.html', '#tasks-container .task-card'],
-               ['Kanban', '/kanban.html', '.kb-col:not(.kb-col--hidden)']];
+               ['Kanban', '/kanban.html', '.kb-col:not(.kb-col--hidden) .task-card']];
 check(async pg => {
     const bad = [];
     for (const width of [360, 1280]) {
@@ -21,7 +21,7 @@ check(async pg => {
                          shadow: getComputedStyle(document.getElementById('tw-side-menu')).boxShadow };
             }, sel);
             const phone = width === 360;
-            if (phone ? Math.max(g.left, g.right) > 1 : Math.min(g.left, g.right) < 10)
+            if (phone ? [g.left, g.right].some(x => x < 6 || x > 9) : Math.min(g.left, g.right) < 10)
                 bad.push(`${name} at ${width}: ${g.left} px left, ${g.right} px right`);
             if (g.sideways > 0) bad.push(`${name} at ${width} scrolls sideways`);
             if (g.shadow !== 'none') bad.push(`${name} at ${width}: the closed menu's shadow shows`);

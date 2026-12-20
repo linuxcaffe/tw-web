@@ -1177,17 +1177,17 @@ a.ann-link:hover { text-decoration: underline; }
 
 /* Responsive Design */
 @media (max-width: 768px) {   /* bp: phone */
-    /* List and Agenda: the cards reach both edges, with no panel round them */
+    /* List and Agenda: no panel round the cards, and 8 px beside them (as in a Kanban lane), so the
+       due, scheduled and annotated stripes stand clear of the screen's edge */
     .container {
         padding: 0;
     }
     .tasks-section {
-        padding: 0 0 20px;
+        padding: 0 8px 20px;
         border-radius: 0;
         box-shadow: none;
     }
-    .list-header { padding: 8px 10px; }
-    .list-page .task-card { border-radius: 0; }
+    .list-header { padding: 8px 2px; }
 
     header {
         flex-direction: column;

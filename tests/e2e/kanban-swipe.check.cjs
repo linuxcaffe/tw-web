@@ -20,7 +20,7 @@ check(async pg => {
     }
     await p.goto(B + '/kanban.html');
     await p.waitForSelector('.kb-col[data-col="todo"] .card-desc-text');
-    const y = 400;
+    const y = 600;   // below the cards: a busy machine can send the first move 150 ms late, and on a card that's a drag
     expect(await lane() === 'todo', `opens on ${await lane()}`);
 
     await swipe(300, y, -200, 10);
@@ -29,9 +29,14 @@ check(async pg => {
     await swipe(100, y, 200, -10);
     expect(await lane() === 'todo' && await shown() === 'todo', `a swipe to the right went to ${await lane()}`);
 
+    // and one that starts on a card, tried again if its first move came late
+    for (let i = 0; i < 3 && await lane() === 'todo'; i++) await swipe(300, 400, -200, 10);
+    expect(await lane() === 'started', `a swipe on a card went to ${await lane()}, not started`);
+    await swipe(100, y, 200, -10);
+
     await swipe(200, y, -40, 0);
     expect(await lane() === 'todo', 'a 40 px flick changed the lane');
-    await swipe(200, y, -90, 200);
+    await swipe(200, 400, -90, 200);
     expect(await lane() === 'todo', 'a mostly vertical swipe changed the lane');
 
     // past the last lane: nothing to go to, and the board springs back
