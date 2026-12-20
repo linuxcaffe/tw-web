@@ -2567,12 +2567,30 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         noBtn.onclick  = () => answer('no');
     }
 
+    // Only while the page is shown: a browser allows 6 connections to a site, and each open stream holds
+    // one, so five or six tabs left open made the next page wait for ever, as if the server were down (s5,
+    // 2026-12-20). What a hidden page misses, the ping brings when it's shown again (_serverCheck: the
+    // stamp); a hook's question still waiting is sent again with the new stream.
+    let _es = null;
+    const _promptsSeen = new Set();
     function _initSSE() {
-        const es = new EventSource('api/events');
+        const follow = () => {
+            if (document.visibilityState === 'visible') { if (!_es) _openStream(); }
+            else if (_es) { _es.close(); _es = null; }
+        };
+        document.addEventListener('visibilitychange', follow);
+        // With no stream open, Back may bring the page back as it was left, filters and all: load it afresh
+        window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+        follow();
+    }
+    function _openStream() {
+        const es = _es = new EventSource('api/events');
         es.onmessage = (e) => {
             try {
                 const msg = JSON.parse(e.data);
                 if (msg.type === 'confirm') {
+                    if (_promptsSeen.has(msg.id)) return;
+                    _promptsSeen.add(msg.id);
                     _promptQueue.push(msg);
                     _showNextPrompt();
                 } else if (msg.type === 'synced') {
