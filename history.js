@@ -44,10 +44,13 @@
         const by = e.user && e.station ? `${e.user} (${e.station})` : e.user || e.station;
         li.appendChild(make('div', 'hist-when', [e.date.slice(11, 16), by].filter(Boolean).join(' ')));
         const what = make('div', 'hist-what');
-        const name = make('button', 'hist-desc', e.description || e.uuid.slice(0, 8));
-        name.type = 'button';
-        name.title = "This task's history";
-        name.addEventListener('click', () => { go({ filter: e.uuid, by: '' }); scrollTo(0, 0); });
+        // A purge comes as one line for many tasks, with no uuid: nothing to open (gittw 0.7.0)
+        const name = make(e.uuid ? 'button' : 'span', e.uuid ? 'hist-desc' : 'hist-many', e.description || e.uuid.slice(0, 8));
+        if (e.uuid) {
+            name.type = 'button';
+            name.title = "This task's history";
+            name.addEventListener('click', () => { go({ filter: e.uuid, by: '' }); scrollTo(0, 0); });
+        }
         what.append(name, make('div', 'hist-change', e.changes.join(', ') + (e.commit ? '' : ' (not committed yet)')));
         li.appendChild(what);
         return li;

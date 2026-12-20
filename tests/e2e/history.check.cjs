@@ -76,6 +76,15 @@ check(async pg => {
     await pg.waitForFunction(() => document.querySelectorAll('.hist-row').length === 100);
     many = false;
 
+    // a purge: one line for many tasks, nothing to click
+    ALL.push({ date: day(0, '10:00'), user: 'djp', station: 'yoga', commit: 'd', uuid: '', description: '726 tasks', tasks: 726, changes: ['removed from the data files'] });
+    await pg.click('#hist-refresh');
+    await pg.waitForFunction(() => document.querySelectorAll('.hist-row').length === 4);
+    const purge = await pg.$eval('.hist-row', r => [r.textContent, r.querySelectorAll('button').length]);
+    expect(/726 tasks/.test(purge[0]) && /removed/.test(purge[0]) && purge[1] === 0, 'purge row: ' + purge);
+    ALL.pop(); await pg.click('#hist-refresh');
+    await pg.waitForFunction(() => document.querySelectorAll('.hist-row').length === 3);
+
     // an error is said, and cleared by the next good answer
     fail = "task can't use that filter: Mismatched parentheses";
     await pg.fill('#hist-filter', '('); await pg.keyboard.press('Enter');

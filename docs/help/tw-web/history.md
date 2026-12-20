@@ -20,6 +20,8 @@ The nav bar's context and filters don't apply here.
 The list beside it picks who: a user or a station, from the names seen so far.
 **Show more** goes further back, up to 500 changes.
 
+Purging more than three tasks at once shows as one line, such as **726 tasks**, removed from the data files (gittw 0.7.0).
+
 ## One task
 
 Click a task's name for that task's own history, and **Show this task in the List** to go to it.
