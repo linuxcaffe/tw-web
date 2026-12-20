@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a1a1a">
+    <link rel="manifest" href="manifest.json">
+    <title>History — tw-web</title>
+    <script>(function(){var t=localStorage.getItem('tw-theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
+    <link rel="stylesheet" href="styles.css">
+    <script src="nav.js"></script>
+    <script src="tw-api.js"></script>
+    <script src="history.js"></script>
+    <style>
+        body { background: var(--bg); color: var(--text); }
+        .hist-wrap { max-width: 860px; margin: 0 auto; padding: 16px 16px 60px; }
+        .hist-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+        .hist-bar input, .hist-bar select, .hist-btn {
+            background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: 6px;
+            padding: 7px 10px; font-size: 14px; font-family: inherit;
+        }
+        .hist-bar input { flex: 1 1 150px; min-width: 0; }
+        .hist-btn { cursor: pointer; }
+        .hist-btn:hover { background: var(--bg3); }
+        .hist-btn[hidden], #hist-open[hidden] { display: none; }
+        .hist-note { font-size: 13px; color: var(--text-muted); margin: 0 0 12px; line-height: 1.5; min-height: 1.5em; }
+        .hist-note.error { color: var(--red); }
+        #hist-open { color: var(--accent); font-size: 13px; }
+        .hist-day { font-size: 13px; font-weight: 600; color: var(--text-muted); margin: 18px 0 4px; }
+        .hist-rows { list-style: none; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; }
+        .hist-row { display: flex; gap: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.45; }
+        .hist-row + .hist-row { border-top: 1px solid var(--border); }
+        .hist-when { flex: 0 0 108px; color: var(--text-muted); font-size: 13px; overflow-wrap: anywhere; }
+        .hist-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .hist-desc { background: none; border: none; padding: 0; font: inherit; color: var(--text); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+        .hist-desc:hover { color: var(--accent); text-decoration: underline; }
+        .hist-change { color: var(--text-muted); font-size: 13px; }
+        #hist-more { margin-top: 14px; }
+
+        @media (max-width: 768px) {   /* bp: phone */
+            .hist-row { flex-direction: column; gap: 0; }
+            .hist-when { flex: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="hist-wrap">
+    <form id="hist-form" class="hist-bar">
+        <input id="hist-filter" type="text" aria-label="Filter" placeholder="ID, UUID or filter: project:home +roof" autocapitalize="off" autocomplete="off" spellcheck="false">
+        <select id="hist-by" aria-label="Changed by"></select>
+        <button type="button" id="hist-clear" class="hist-btn" hidden>Clear</button>
+        <button type="button" id="hist-refresh" class="hist-btn" title="Refresh">↻</button>
+    </form>
+    <p id="hist-note" class="hist-note" role="status"></p>
+    <a id="hist-open" hidden>Show this task in the List</a>
+    <div id="hist-list"></div>
+    <button type="button" id="hist-more" class="hist-btn" hidden>Show more</button>
+</div>
+
+</body>
+</html>

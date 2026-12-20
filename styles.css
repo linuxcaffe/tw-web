@@ -576,6 +576,9 @@ h2 {
     word-break: break-word;
     clear: both;
 }
+.card-history { display: none; color: var(--accent); text-decoration: none; }
+.tw-station .card-history { display: inline; }
+.card-history:hover { text-decoration: underline; }
 
 /* Tree-style dep cards in list view */
 .task-card.task-card-dep {

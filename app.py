@@ -2727,6 +2727,49 @@ def sync_log():
     )
     return jsonify({'success': r.returncode == 0, 'log': r.stdout.strip() or '(no commits yet)'})
 
+# ── History (Menu → History): gittw's record of what changed, when, and by which user and station.
+# Read-only, as `gittw history` is; needs gittw 0.6.0, the first that lists changes without a task.
+HISTORY_N, HISTORY_MAX = 50, 500
+
+def _history_error(error, status):
+    return jsonify({'success': False, 'error': error}), status
+
+@app.route('/api/history')
+def task_history():
+    """?filter= an ID, a UUID or any filter (none: every task), ?by= a user or station, ?n= how many,
+    newest. Answers {changes: [{date, user, station, commit, uuid, description, changes: […]}]},
+    oldest first, and uuid when the filter named one task."""
+    gittw, td = _gittw(), _task_dir()
+    if not gittw or not (td / '.git').exists():
+        return _history_error('History comes from gittw, which isn\'t set up here: tw -I gittw', 503)
+    try:
+        words = shlex.split(request.args.get('filter', ''))
+    except ValueError as e:
+        return _history_error(f'Invalid filter: {e}', 400)
+    n = max(1, min(request.args.get('n', HISTORY_N, type=int), HISTORY_MAX))
+    by = request.args.get('by', '').strip()
+    args = [gittw, 'history', '--json', '-n', str(n)] + ([f'--by={by}'] if by else []) + (['--'] + words if words else [])
+    with _data_lock.shared():
+        r = run_command(args, timeout=TASK_TIMEOUT, env=_gittw_env())
+    if not r['success']:
+        said = r['stderr'].strip()
+        if 'no task matches' in said or 'gittw: no task ' in said:
+            return jsonify({'success': True, 'changes': []})
+        if r.get('returncode') == 2 and 'usage:' in said:      # argparse: this gittw has no such command
+            return _history_error('History needs gittw 0.6.0 or later: tw -u gittw', 503)
+        lines = said.splitlines()
+        return _history_error(lines[-1].removeprefix('gittw: ') if lines else 'gittw history failed', 400)
+    try:
+        d = json.loads(r['stdout'])
+        changes = d['changes']
+    except (ValueError, KeyError, TypeError):
+        return _history_error('gittw history gave no list', 500)
+    out = {'success': True, 'changes': changes}
+    if d.get('uuid'):           # one task: its name once, at the top; put it on each line as in the list
+        out['uuid'] = d['uuid']
+        out['changes'] = [{**c, 'uuid': d['uuid'], 'description': d.get('description', '')} for c in changes]
+    return jsonify(out)
+
 @app.route('/api/sync/undo', methods=['POST'])
 def sync_undo():
     """Undo the last task modification via `task undo`."""

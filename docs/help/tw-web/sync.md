@@ -67,5 +67,6 @@ Every sync, manual or automatic, is also written to the server log (`tw-web.log`
 
 ## See also
 
+- [History](history.md): who changed what, and when
 - [On a phone (Termux)](phone.md)
 - [Settings](settings.md#general)

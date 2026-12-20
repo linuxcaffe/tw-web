@@ -7,7 +7,7 @@
  * Bar 2 (btn-bar): [ctx buttons]  |  [Pending] [Recurring] [Waiting] [Completed] [Deleted]
  * Bar 3 (filter-bar): active filter summary — hidden when nothing active
  *
- * Side menu (logo click): About · Projects · Tags · Stats · Settings · Sync
+ * Side menu (logo click): About · Projects · Tags · Stats · History · Settings · Sync
  *
  * Public API:  window.twNav.getState()
  *              window.twNav.setState(patch, {clientOnly})
@@ -65,7 +65,9 @@
     // ── Help is a layer over the view you came from (djp 2026-11-23) ──────────
     // Help never becomes the last page. Escape or ? goes back to that view, and anything done in
     // the nav bar (a view link, a filter, context, status, the add button) goes there and does it.
+    // History (Menu → History) is the same kind of layer.
     const ON_HELP = /\/help\.html$/.test(location.pathname);
+    const ON_LAYER = ON_HELP || /\/history\.html$/.test(location.pathname);
     function _helpReturn() {
         let last = '';
         try { last = localStorage.getItem(LAST_PAGE_KEY) || ''; } catch {}
@@ -73,6 +75,7 @@
     }
     function leaveHelp(query = '') { location.href = _helpReturn() + query; }
     function openHelp() { if (ON_HELP) return; location.href = 'help.html'; }
+    function openHistory() { location.href = 'history.html'; }
     // A nav-bar text input with the focus: typing there doesn't leave Help until Enter or blur
     const _typingInNav = () => !!document.activeElement?.closest?.('#tw-nav-bar input, #tw-btn-bar input');
 
@@ -91,7 +94,7 @@
         { id: 'deleted',   label: 'Deleted'   },
     ];
 
-    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'Settings', 'Sync', 'Terminal', 'Help'];
+    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'History', 'Settings', 'Sync', 'Terminal', 'Help'];
 
     // ── State ─────────────────────────────────────────────────────────────────
     function defaultState() {
@@ -107,7 +110,7 @@
         _applyState(next);
         _updateFilterBar(next);
         document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: { ...next, clientOnly } }));
-        if (ON_HELP && !_typingInNav()) leaveHelp();
+        if (ON_LAYER && !_typingInNav()) leaveHelp();
     }
     // Raw filter: complete TW expression override — survives page navigation via sessionStorage
     let _rawFilter = '';
@@ -130,7 +133,7 @@
         try { sessionStorage.setItem(RAW_FILTER_KEY, _rawFilter); } catch {}
         _updateFilterBar(getState());
         document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: getState() }));
-        if (ON_HELP) leaveHelp();
+        if (ON_LAYER) leaveHelp();
     }
     function clearRawFilter() {
         if (!_rawFilter) return;
@@ -323,7 +326,7 @@
 
     // ── Helpers ───────────────────────────────────────────────────────────────
     function activePage() {
-        const p = ON_HELP ? _helpReturn() : window.location.pathname;
+        const p = ON_LAYER ? _helpReturn() : window.location.pathname;
         if (p.endsWith('kanban.html'))           return 'kanban';
         if (p.endsWith('agenda.html'))           return 'agenda';
         if (p.endsWith('calendar-planner.html')) return 'calendar';
@@ -1171,7 +1174,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 timer = setTimeout(() => setState({ [stateKey]: inp.value }, { clientOnly: true }), DEBOUNCE);
             });
             // On Help, a typed filter takes you to the view on Enter or blur (change), not mid-word
-            if (ON_HELP) inp.addEventListener('change', () => {
+            if (ON_LAYER) inp.addEventListener('change', () => {
                 clearTimeout(timer);
                 setState({ [stateKey]: inp.value }, { clientOnly: true });
                 leaveHelp();
@@ -1227,6 +1230,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             else if (action === 'projects')   { openProjectsPanel(); }
             else if (action === 'tags')       { openTagsPanel();     }
             else if (action === 'stats')      { openStatsPanel();    }
+            else if (action === 'history')    { closeMenu(); openHistory(); }
             else if (action === 'settings')   { openSettingsPanel(); }
             else if (action === 'terminal')   { closeMenu(); openTerminal(); }
             else if (action === 'help')       { closeMenu(); openHelp(); }
@@ -1242,6 +1246,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         fetch('api/station').then(r => r.json()).then(d => {
             const el = document.getElementById('tw-menu-station');
             if (el) el.textContent = d.station || '';
+            document.documentElement.classList.toggle('tw-station', !!d.station);   // cards' history link
         }).catch(() => {});
 
         // Arrow-key navigation inside the side menu
@@ -1262,7 +1267,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
 
         // Brand text → force refresh (bypass cache) with blink
         document.getElementById('tw-brand-refresh').addEventListener('click', () => {
-            if (ON_HELP) { leaveHelp(); return; }
+            if (ON_LAYER) { leaveHelp(); return; }
             const btn = document.getElementById('tw-brand-refresh');
             btn.classList.add('blinking');
             btn.addEventListener('animationend', () => btn.classList.remove('blinking'), { once: true });
@@ -1274,7 +1279,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         });
 
         // On Help, Add (the button or a) opens the dialog on the view you came from
-        if (ON_HELP) document.addEventListener('tw-open-add', () => leaveHelp('?add=1'));
+        if (ON_LAYER) document.addEventListener('tw-open-add', () => leaveHelp('?add=1'));
         // ?add=1 (Help's Add, the Firefox extension's shortcut): open the Add dialog once the
         // page's editor is built (every view builds it on DOMContentLoaded)
         else if (new URLSearchParams(location.search).get('add') === '1') {
@@ -2804,9 +2809,9 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                     return;
                 }
                 // On Help (nothing focused, no dialog or console open): back to the view
-                if (ON_HELP && !inInput && !_overlayOpen()) { e.preventDefault(); leaveHelp(); return; }
+                if (ON_LAYER && !inInput && !_overlayOpen()) { e.preventDefault(); leaveHelp(); return; }
                 if (inInput) e.target.blur();
-                if (_rawFilter && !ON_HELP) clearRawFilter();
+                if (_rawFilter && !ON_LAYER) clearRawFilter();
                 document.getElementById('tw-logo-btn')?.focus();
                 e.preventDefault();
                 return;

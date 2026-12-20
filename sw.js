@@ -1,14 +1,14 @@
 // tw-web service worker — shell cache for PWA installability and for when the server is down
 // API calls always go to network; only app shell assets are cached.
 
-const CACHE = 'tw-web-v275';
+const CACHE = 'tw-web-v276';
 const SHELL = [
     './', 'index.html', 'styles.css',
     'nav.js', 'tw-api.js', 'tw-filter.js', 'main.js', 'task-card.js', 'task-editor.js', 'task-editor-templates.html',
     'agenda.html', 'agenda.js',
     'calendar-planner.html', 'calendar-planner.js', 'calendar-planner.css', 'sun.js', 'tw-layers.js',
     'fullcalendar.min.js', 'fullcalendar.min.css',
-    'kanban.html', 'about.html', 'help.html', 'help.js', 'marked.min.js',
+    'kanban.html', 'about.html', 'help.html', 'help.js', 'marked.min.js', 'history.html', 'history.js',
     'xterm.js', 'xterm.css',
     'codemirror-bundle.js',
     'manifest.json', 'logo.svg', 'logo-192.png', 'logo-512.png',

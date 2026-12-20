@@ -140,7 +140,10 @@ class TaskCardManager {
 
         const extrasBase = this._extras(task);
         const extrasStr  = parentId ? `parent:${parentId}${extrasBase ? '  ' + extrasBase : ''}` : extrasBase;
-        const extrasHtml = extrasStr ? `<div class="card-extras">${this._e(extrasStr)}</div>` : '';
+        const extrasHtml = extrasStr ? `<div class="card-extras">${this._e(extrasStr)}` +
+            // shown where the station is named, so gittw keeps a history (nav.js sets tw-station)
+            (task.uuid ? ` <a class="card-history" href="history.html?filter=${encodeURIComponent(task.uuid)}">history</a>` : '') +
+            `</div>` : '';
 
         const card = document.createElement('div');
         card.className = 'task-card';
