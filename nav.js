@@ -34,6 +34,7 @@
 
     const STATE_KEY    = 'tw-nav-state';
     const RAW_FILTER_KEY = 'tw-raw-filter';
+    const RAW_STATUS_KEY = 'tw-raw-filter-status';
     const CTX_KEY      = 'tw-contexts';
     const CTX_FILT_KEY = 'tw-ctx-filters';
     const COUNT_KEY    = 'tw-count-text';
@@ -112,9 +113,20 @@
         document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: { ...next, clientOnly } }));
         if (ON_LAYER && !_typingInNav()) leaveHelp();
     }
-    // Raw filter: complete TW expression override — survives page navigation via sessionStorage
-    let _rawFilter = '';
-    try { _rawFilter = sessionStorage.getItem(RAW_FILTER_KEY) || ''; } catch {}
+    // Raw filter: complete TW expression override — survives page navigation via sessionStorage.
+    // It takes the statuses active when it ran, unless it names one itself (the server's _names_status);
+    // status buttons pressed later don't change it (dev task 145, djp 2026-12-20).
+    let _rawFilter = '', _rawStatuses = null;
+    try {
+        _rawFilter = sessionStorage.getItem(RAW_FILTER_KEY) || '';
+        _rawStatuses = JSON.parse(sessionStorage.getItem(RAW_STATUS_KEY) || 'null');
+    } catch {}
+    const _RAW_NAMES_STATUS = /(^|[\s(])(status[.:]|uuid[.:]|[+-](PENDING|COMPLETED|DELETED|WAITING)\b)/;
+    const _rawOwnStatus = () => _RAW_NAMES_STATUS.test(_rawFilter);
+    function _keepRawStatuses() {
+        _rawStatuses = getState().statuses;
+        try { sessionStorage.setItem(RAW_STATUS_KEY, JSON.stringify(_rawStatuses)); } catch {}
+    }
     // A link can open on given tasks (djp 2026-11-04: nb-web's task header, ?rawfilter=uuid:…):
     // as if typed in the raw filter; the session keeps it, the address bar drops it.
     try {
@@ -123,6 +135,7 @@
         if (fromUrl) {
             _rawFilter = fromUrl;
             try { sessionStorage.setItem(RAW_FILTER_KEY, _rawFilter); } catch {}
+            _keepRawStatuses();
             params.delete('rawfilter');
             history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash);
         }
@@ -131,6 +144,7 @@
     function setRawFilter(expr) {
         _rawFilter = expr.trim();
         try { sessionStorage.setItem(RAW_FILTER_KEY, _rawFilter); } catch {}
+        _keepRawStatuses();
         _updateFilterBar(getState());
         document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: getState() }));
         if (ON_LAYER) leaveHelp();
@@ -138,16 +152,18 @@
     function clearRawFilter() {
         if (!_rawFilter) return;
         _rawFilter = '';
-        try { sessionStorage.removeItem(RAW_FILTER_KEY); } catch {}
+        try { sessionStorage.removeItem(RAW_FILTER_KEY); sessionStorage.removeItem(RAW_STATUS_KEY); } catch {}
         _updateFilterBar(getState());
         document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: getState() }));
     }
 
+    // The command bar's filter goes with the status buttons: the server leaves them out when it names a status
     function stateToParams(state) {
-        if (_rawFilter) return 'rawfilter=' + encodeURIComponent(_rawFilter);
         state = state || getState();
         const p = new URLSearchParams();
-        if (state.statuses && state.statuses.length) p.set('status', state.statuses.join(','));
+        const statuses = _rawFilter ? (_rawStatuses || state.statuses) : state.statuses;
+        if (statuses && statuses.length) p.set('status', statuses.join(','));
+        if (_rawFilter) { p.set('rawfilter', _rawFilter); return p.toString(); }
         if (state.context) p.set('context', state.context);
         // filter / priority / project / tags — applied client-side, not sent to server
         return p.toString();
@@ -514,6 +530,7 @@
 .tw-fbar-sep { color: rgba(255,255,255,0.2); }
 .tw-fbar-raw { color: rgba(255,255,255,0.75); font-family: monospace; }
 .tw-fbar-raw strong { color: #3498db; }
+.tw-fbar-raw-status { color: rgba(255,255,255,0.5); font-family: inherit; }
 .tw-fbar-raw-clear {
     background: none; border: none; color: rgba(255,255,255,0.35);
     cursor: pointer; font-size: 15px; padding: 0 2px; line-height: 1; margin-left: 4px;
@@ -1004,12 +1021,19 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
     }
 
     // ── Filter bar ────────────────────────────────────────────────────────────
+    // ['pending','waiting'] → 'Pending, Wait': the status buttons' own words
+    function _statusLabels(ids) {
+        return (ids || []).map(id => (STATUS_BTNS.find(b => b.id === id) || { label: id }).label).join(', ');
+    }
+
     function _updateFilterBar(state) {
         const bar = document.getElementById('tw-filter-bar');
         if (!bar) return;
         if (_rawFilter) {
             bar.innerHTML =
-                `<span class="tw-fbar-item tw-fbar-raw"><strong>⊞</strong> ${esc(_rawFilter)}</span>` +
+                `<span class="tw-fbar-item tw-fbar-raw"><strong>⊞</strong> ${esc(_rawFilter)}` +
+                (_rawOwnStatus() ? '' : ` <span class="tw-fbar-raw-status">· ${esc(_statusLabels(_rawStatuses || state.statuses))}</span>`) +
+                `</span>` +
                 `<button class="tw-fbar-raw-clear" title="Clear (Esc)">×</button>`;
             bar.classList.add('active');
             bar.querySelector('.tw-fbar-raw-clear')?.addEventListener('click', clearRawFilter);

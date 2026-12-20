@@ -31,7 +31,28 @@ def test_status_and_context(client, captured, work_context, url, tail):
 def test_raw_filter_is_one_parenthesised_term(client, captured, url, tail):
     # Wrapped, so `a or b` can't swallow the route's own terms ('and' binds tighter than 'or').
     client.get(url + '?status=completed&context=work&rawfilter=project:work%20or%20%2Bx')
-    assert captured[-1] == BASE + ['(', 'project:work', 'or', '+x', ')'] + tail
+    assert captured[-1] == BASE + ['(', 'project:work', 'or', '+x', ')', 'status:completed'] + tail
+
+
+# dev task 145: the command bar's filter goes with the status buttons (it replaced them, so every filter had
+# to name a status, and one that didn't mixed them all), unless it names a status or the tasks themselves
+@pytest.mark.parametrize('raw,status_kept', [
+    ('project:work', True),
+    ('description.has:status', True),
+    ('+pendingreview', True),
+    ('status:completed project:work', False),
+    ('status.not:deleted', False),
+    ('+COMPLETED', False),
+    ('-PENDING +work', False),
+    ('( +DELETED or +WAITING )', False),
+    ('uuid:0123abcd-0000-4000-8000-000000000000', False),
+])
+def test_raw_filter_takes_the_status_buttons_unless_it_names_one(client, captured, raw, status_kept):
+    from urllib.parse import quote
+    client.get('/api/tasks?status=completed,deleted&rawfilter=' + quote(raw))
+    status = ['(', 'status:completed', 'or', 'status:deleted', ')']
+    import shlex
+    assert captured[-1] == BASE + ['('] + shlex.split(raw) + [')'] + (status if status_kept else []) + ['export']
 
 
 @pytest.mark.parametrize('url', ['/api/tasks', '/api/tasks/dated'])

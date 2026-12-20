@@ -95,6 +95,9 @@ due.before:eow +work
 ```
 
 That becomes the List's filter (from another view, tw-web takes you to the List), until you clear it with its **×** or `Esc`.
+It takes the status you're looking at when you run it, Pending unless you've picked another, and the filter bar shows which: `⊞ +work · Pending`.
+Naming a status in the filter overrides that: `status:completed +work`, `+DELETED`, or `(+PENDING or +WAITING)`; so does `uuid:`, which names the tasks themselves.
+The status buttons don't change a filter once it's run: run it again to take the status they show now.
 Switching to the command bar empties the four inputs, so the two never fight.
 See [The command bar](command-bar.md).
 

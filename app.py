@@ -993,17 +993,41 @@ def _task_error(message, result):
 def _task_filter_args(params, pending_with_waiting=False):
     """Filter argv for a task-list read (/api/tasks, /api/tasks/dated), before the route's own terms.
 
-    rawfilter= is a whole TW expression and replaces status and context. Otherwise status= (ids,
-    OR'd) and context= (a context name, AND'd). Every read says rc.context=none: in 2.6.2 `export`
+    rawfilter= is a whole TW expression: it replaces context, and goes with status= (ids, OR'd) unless it
+    names a status itself or the tasks by uuid (_names_status; dev task 145). Otherwise context= (a
+    context name) and status=, AND'd. Every read says rc.context=none: in 2.6.2 `export`
     ignores the active context but reports apply it, and tw-web takes context only from the nav bar.
     Expressions are split like a shell would (shlex), so a context or raw filter with quotes and
     `or` reaches task as separate terms, and each is parenthesised so its `or` can't swallow the
     route's own terms. Raises ValueError for a raw filter that can't be split.
     """
     raw = params.get('rawfilter', '').strip()
-    if raw:
-        return ['rc.context=none', '('] + shlex.split(raw) + [')']
     args = ['rc.context=none']
+    if raw:
+        terms = shlex.split(raw)
+        args += ['('] + terms + [')']
+        if _names_status(terms):
+            return args
+    else:
+        args += _context_args(params)
+    statuses = [s.strip() for s in params.get('status', 'pending').split(',') if s.strip()]
+    # pending_with_waiting: the Agenda and Calendar show waiting tasks under Pending (/dated)
+    if pending_with_waiting and 'pending' in statuses and 'waiting' not in statuses:
+        statuses.append('waiting')
+    return args + _build_task_filter(statuses)
+
+
+# A filter term that says which status, or which tasks: status:x, status.not:x, +/-PENDING, uuid:…
+_STATUS_TERM_RE = re.compile(r'\(*(status[.:]|uuid[.:]|[+-](PENDING|COMPLETED|DELETED|WAITING)\b)')
+
+
+def _names_status(terms):
+    return any(_STATUS_TERM_RE.match(t) for t in terms)
+
+
+def _context_args(params):
+    """( the nav bar context's filter ), or nothing."""
+    args = []
     context = params.get('context', '').strip()
     expr = _get_context_filters().get(context) if context else None
     if expr:
@@ -1012,11 +1036,7 @@ def _task_filter_args(params, pending_with_waiting=False):
         except ValueError:
             terms = [expr]
         args += ['('] + terms + [')']
-    statuses = [s.strip() for s in params.get('status', 'pending').split(',') if s.strip()]
-    # pending_with_waiting: the Agenda and Calendar show waiting tasks under Pending (/dated)
-    if pending_with_waiting and 'pending' in statuses and 'waiting' not in statuses:
-        statuses.append('waiting')
-    return args + _build_task_filter(statuses)
+    return args
 
 
 # A tag name 2.6.2 reads as a `+tag`/`-tag` term. It takes others ($-13, a-b, 1x, a:b …) for
@@ -1066,7 +1086,7 @@ def _build_task_filter(statuses):
 def get_tasks():
     """Get all pending tasks in JSON format.
     Query params: status (comma-separated), filter (text), context (name).
-    rawfilter: complete TW filter expression override — bypasses status and context.
+    rawfilter: a whole TW filter expression: replaces context; status too when it names one (_task_filter_args).
     """
     try:
         args = ['task'] + _task_filter_args(request.args) + ['export']

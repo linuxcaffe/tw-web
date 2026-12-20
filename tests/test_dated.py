@@ -42,9 +42,10 @@ def test_other_statuses_unchanged(client, captured, status, terms):
     assert captured[-1] == BASE + terms + DATED
 
 
-def test_raw_filter_replaces_status(client, captured):
+def test_raw_filter_takes_the_status(client, captured):
     client.get('/api/tasks/dated?status=pending&rawfilter=project:work%20or%20%2Bx')
-    assert captured[-1] == BASE + ['(', 'project:work', 'or', '+x', ')'] + DATED
+    assert captured[-1] == BASE + ['(', 'project:work', 'or', '+x', ')',
+                                   '(', 'status:pending', 'or', 'status:waiting', ')'] + DATED
 
 
 def test_unparseable_raw_filter_is_refused(client, captured):
