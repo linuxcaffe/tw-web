@@ -1177,9 +1177,17 @@ a.ann-link:hover { text-decoration: underline; }
 
 /* Responsive Design */
 @media (max-width: 768px) {   /* bp: phone */
+    /* List and Agenda: the cards reach both edges, with no panel round them */
     .container {
-        padding: 15px;
+        padding: 0;
     }
+    .tasks-section {
+        padding: 0 0 20px;
+        border-radius: 0;
+        box-shadow: none;
+    }
+    .list-header { padding: 8px 10px; }
+    .list-page .task-card { border-radius: 0; }
 
     header {
         flex-direction: column;
@@ -1332,6 +1340,12 @@ body.kanban-page .app-container { flex: 1; min-height: 0; display: flex; flex-di
     overflow: hidden;
     padding: 10px 12px 14px;
     touch-action: pan-y pinch-zoom;   /* a sideways swipe is kanban.js's: it changes the lane */
+}
+
+@media (max-width: 768px) {   /* bp: phone */
+    .kb-board { padding: 0; gap: 4px; }   /* the lane reaches both edges, like the List's cards */
+    .kb-board .kb-col, .kb-board .kb-col-hdr { border-radius: 0; }
+    .kb-board .kb-col { border-width: 0; }
 }
 
 /* column */

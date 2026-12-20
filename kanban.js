@@ -495,7 +495,7 @@ window.addEventListener('resize', () => { _kbCenterFocused(); _kbApplyVisibility
 
 function _kbMaxVisible() {
     const board = document.getElementById('kb-board');
-    const w     = board.clientWidth - 24; // subtract padding (2×12px)
+    const w     = board.clientWidth - 24; // subtract padding (2×12px; a phone has none)
     return Math.max(1, Math.floor((w + KB_COL_GAP) / (KB_MIN_COL_W + KB_COL_GAP)));
 }
 

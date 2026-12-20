@@ -594,9 +594,9 @@
     height: 100dvh;   /* a phone's visible height: 100vh runs under its browser bars, footer and all */
     background: #111; z-index: 20000; transition: left 0.22s ease;
     display: flex; flex-direction: column;
-    box-shadow: 4px 0 24px rgba(0,0,0,0.6); box-sizing: border-box;
+    box-sizing: border-box;
 }
-#tw-side-menu.open { left: 0; }
+#tw-side-menu.open { left: 0; box-shadow: 4px 0 24px rgba(0,0,0,0.6); }   /* closed, it would shade the page's left edge */
 .tw-menu-header {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
     padding: 18px 14px 14px;
