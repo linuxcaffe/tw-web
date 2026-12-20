@@ -53,7 +53,7 @@ A card shows:
 - its **annotations**, with links you can click (see [Annotations and links](annotations.md))
 
 A task that depends on others shows them right under it, indented, so you can see what's in the way.
-A started task is highlighted, so what you're working on stands out.
+A started task is highlighted, with an orange line along its top and bottom, so what you're working on stands out.
 
 ## Acting on a task
 

@@ -90,7 +90,8 @@
 /* Started tasks: keep yellow signal, dimmed for dark bg */
 [data-theme="dark"] .task-card.task-started {
     background-color: rgba(249,168,37,0.10);
-    border-color: rgba(249,168,37,0.45);
+    border-top-color: rgba(249,168,37,0.65);
+    border-bottom-color: rgba(249,168,37,0.65);
 }
 
 /* Project pill: accent-tinted in dark mode */
@@ -500,7 +501,8 @@ h2 {
     overflow: hidden;
 }
 .task-card:hover { box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
-.task-card.task-started { background-color: #fffde7; border-color: #f9a825; }
+/* Started: top and bottom only. The sides belong to the due, scheduled and annotated stripes */
+.task-card.task-started { background-color: #fffde7; border-top: 2px solid #f9a825; border-bottom: 2px solid #f9a825; }
 
 /* Right border — gray stripe signals task has annotations */
 .task-card[data-annotated] { border-right-color: var(--text-dim); }
