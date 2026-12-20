@@ -2,14 +2,35 @@
 // Loads after tw-api.js, which declares TW. Pure functions: tests/js/tw-filter.test.cjs runs them in Node.
 
 // ── TW.sort ───────────────────────────────────────────────────────────────────
-// Priority order, highest first: uda.priority.values=1,2,3,4,5,6,H,M,L
+// The priority order is task's own, uda.priority.values, highest first. An empty value places tasks
+// with no priority (1,2,H,3,4,M,,5,6,L: after M); without one they go last. nav.js hands it over from
+// /api/config, and it's kept in localStorage so a page's first sort has it. Until then, 2.6.2's default.
 TW.sort = (() => {
-    const PRI_ORDER = ['1','2','3','4','5','6','H','M','L'];
+    const PRI_KEY = 'tw-priority-values';
+    let order = ['H', 'M', 'L', ''];
 
-    // Higher rank = higher priority; no priority (or an unknown one) ranks 0
+    // values: the rc value, 'H,M,L,'. Returns true when the order changed
+    function setPriorities(values) {
+        const next = String(values || '').split(',').map(v => v.trim());
+        if (!next.some(Boolean) || next.join() === order.join()) return false;
+        order = next;
+        try { localStorage.setItem(PRI_KEY, next.join()); } catch {}
+        return true;
+    }
+    try { setPriorities(localStorage.getItem(PRI_KEY)); } catch {}
+
+    // Place in the order, 0 = highest, any case; -1 when it isn't in it
+    function priIndex(p) {
+        const v = String(p ?? '').toUpperCase();
+        return order.findIndex(o => o.toUpperCase() === v);
+    }
+    // The value as the rc spells it ('h' → 'H'), '' when it isn't one
+    const priValue = p => order[priIndex(p)] || '';
+
+    // Higher rank = higher priority; one that isn't in the order ranks 0
     function priRank(p) {
-        const i = PRI_ORDER.indexOf(String(p || '').toUpperCase());
-        return i === -1 ? 0 : PRI_ORDER.length - i;
+        const i = priIndex(p);
+        return i === -1 ? 0 : order.length - i;
     }
 
     // The List's sort (also the Calendar sidebar's). The server sends tasks in urgency order,
@@ -30,7 +51,7 @@ TW.sort = (() => {
         });
     }
 
-    return { PRI_ORDER, priRank, tasks };
+    return { setPriorities, priIndex, priValue, priRank, tasks };
 })();
 
 // ── TW.filter ─────────────────────────────────────────────────────────────────
@@ -68,15 +89,15 @@ TW.filter = (() => {
         const vl  = val.toLowerCase();
 
         if (mod === 'lt' || mod === 'gt') {
-            const ai = TW.sort.PRI_ORDER.indexOf(fv.toUpperCase());
-            const bi = TW.sort.PRI_ORDER.indexOf(val.toUpperCase());
+            const ai = TW.sort.priIndex(fv);
+            const bi = TW.sort.priIndex(val);
             if (ai === -1 || bi === -1) {
                 // fall back to numeric if both parse as numbers
                 const an = parseFloat(fv), bn = parseFloat(val);
                 if (isNaN(an) || isNaN(bn)) return false;
                 return mod === 'lt' ? an < bn : an > bn;
             }
-            // PRI_ORDER runs highest first, so "> M" (higher than M) means an earlier index
+            // The order runs highest first, so "> M" (higher than M) means an earlier index
             return mod === 'gt' ? ai < bi : ai > bi;
         }
 
@@ -182,8 +203,8 @@ TW.filter = (() => {
         };
         const project = one(state.project, 'is');
         if (project) out.project = project;
-        const pri = one(state.priority, 'is').toUpperCase();
-        if (pri && TW.sort.PRI_ORDER.includes(pri)) out.priority = pri;
+        const pri = TW.sort.priValue(one(state.priority, 'is'));
+        if (pri) out.priority = pri;
         // Tags: the ones asked for, less virtual ones (task won't add those)
         const tags = tagTerms(state.tags).filter(t => !_virtual.names.includes(t));
         if (tags.length) out.tags = tags;

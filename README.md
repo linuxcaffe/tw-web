@@ -286,7 +286,7 @@ Settings are stored in `settings.json` (auto-created, not committed). Edit via t
 uda.state.type=string
 uda.state.label=State
 
-uda.priority.values=1,2,3,4,5,6,H,M,L
+uda.priority.values=1,2,H,3,4,M,,5,6,L
 ```
 
 ---

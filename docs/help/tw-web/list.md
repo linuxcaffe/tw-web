@@ -87,7 +87,7 @@ with **Reverse** to flip it.
 The button lights up when the sort isn't the default, and its tooltip says what it is.
 Completed and deleted tasks have their own sort, newest first by end date, so switching to **Completed** doesn't lose the order you chose for pending tasks.
 
-Priority sorts 1 to 6, then H, M, L, then none: see [Priority](../taskwarrior/priority.md).
+Priority sorts in the order of your `uda.priority.values`, with tasks that have none where the empty value is: see [Settings](settings.md) and [Priority](../taskwarrior/priority.md).
 
 ## The sidebars
 

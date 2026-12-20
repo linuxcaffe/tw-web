@@ -1469,11 +1469,15 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             _updateFilterBar(getState());   // refresh with real context expressions
         });
 
-        // Background: fetch notification timeout, and nb-web's address for the N key
+        // Background: fetch notification timeout, nb-web's address for the N key, and task's priority order
         fetch('api/config').then(r => r.json()).then(d => {
             window.twNotifTimeout = (d.notification_timeout != null) ? d.notification_timeout : 3000;
             _siblingHref = _siblingUrl((d.annotation_launchers || {}).nb);
             _addSiblingItem();
+            if (typeof TW !== 'undefined' && TW.sort && TW.sort.setPriorities(d.priority_values)) {
+                document.dispatchEvent(new CustomEvent('tw-filter-change',
+                    { detail: { ...getState(), clientOnly: true } }));
+            }
         }).catch(() => { window.twNotifTimeout = 3000; });
     }
 
@@ -1549,7 +1553,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 `<h3>Required UDAs</h3>` +
                 `<p style="font-family:monospace;font-size:12px;color:rgba(255,255,255,0.6);line-height:1.9">` +
                     `uda.state.type=string<br>` +
-                    `uda.priority.values=1,2,3,4,5,6,H,M,L` +
+                    `uda.priority.values=1,2,H,3,4,M,,5,6,L` +
                 `</p>` +
             `</div>`;
     }

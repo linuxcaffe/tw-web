@@ -2181,8 +2181,10 @@ def station():
 
 @app.route('/api/config', methods=['GET'])
 def get_config():
-    """Return current UI settings (settings.json > config.py > defaults)."""
-    return jsonify(_load_settings())
+    """Return current UI settings (settings.json > config.py > defaults), plus task's own
+    priority_values (uda.priority.values), the order TW.sort uses; that one is read-only here."""
+    r = run_task_command(['task', 'rc.context=none', '_get', 'rc.uda.priority.values'], readonly=True)
+    return jsonify({**_load_settings(), 'priority_values': r['stdout'].strip() if r['success'] else ''})
 
 @app.route('/api/config', methods=['POST'])
 def set_config():

@@ -1,4 +1,4 @@
-// Bug 12: the List's priority sort knows 1–6 (uda.priority.values=1,2,3,4,5,6,H,M,L).
+// Bug 12: the List's priority sort knows 1–6, with H after 2 (uda.priority.values=1,2,H,3,4,M,,5,6,L).
 const { check, expect, B, task, cardTexts } = require('./lib.cjs');
 check(async pg => {
     task('1', 'modify', 'priority:1');
@@ -10,7 +10,7 @@ check(async pg => {
                               localStorage.setItem('tw-sort-reverse', 'true'); });
     await pg.reload();
     await pg.waitForSelector('.card-desc-text');
-    const first = (await cardTexts(pg)).slice(0, 4).map(t => t.split(' ')[0]);
-    expect(JSON.stringify(first) === '["alpha","gamma","beta","delta"]',
-           `highest priority first should be 1, 3, H, L: ${JSON.stringify(first)}`);
+    const first = (await cardTexts(pg)).slice(0, 3).map(t => t.split(' ')[0]);
+    expect(JSON.stringify(first) === '["alpha","beta","gamma"]',
+           `highest priority first should be 1, H, 3: ${JSON.stringify(first)}`);
 });

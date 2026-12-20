@@ -9,6 +9,8 @@ const ctx = { TW: {}, window: {} };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'tw-filter.js'), 'utf8'), ctx);
 const { filter: F, sort: S, recur: R, edate: E } = ctx.TW;
+const ORDER = '1,2,H,3,4,M,,5,6,L';
+S.setPriorities(ORDER);
 
 // Arrays made inside the vm context have another Array prototype: compare as JSON
 const eq = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
@@ -33,8 +35,8 @@ t('project unknown modifier matches nothing', () => eq(pick({ project: '.bogus:x
 t('priority is exact', () => eq(pick({ priority: 'h' }), ['Buy milk']));
 // Read literally (user, 2026-10-15): "> M" is "higher priority than M"
 t('priority > M is higher than M', () => eq(pick({ priority: '> M' }), ['Buy milk', 'Write spec']));
-t('priority < H is lower than H', () => eq(pick({ priority: '< H' }), ['File taxes']));
-t('priority > 3 is 1 and 2', () => eq(['1','2','3','4','H'].filter(p => F.matchAttr(p, '> 3', 'ord')), ['1','2']));
+t('priority < H is lower than H, no priority too', () => eq(pick({ priority: '< H' }), ['Call Bob', 'File taxes']));
+t('priority > 3 is 1, 2 and H', () => eq(['1','2','3','4','H'].filter(p => F.matchAttr(p, '> 3', 'ord')), ['1','2','H']));
 t('priority .any:', () => eq(pick({ priority: '.any:' }).length, 3));
 t('priority .contains: is not an ordered modifier', () => eq(pick({ priority: '.contains:H' }), []));
 t('tags: all listed must be present', () => eq(pick({ tags: 'shop, phone' }), ['Call Bob']));
@@ -107,17 +109,39 @@ t('addDefaults: + tags count, - tags and virtual tags do not', () => {
 t('addDefaults: an empty state gives nothing', () => eq(D({}), {}));
 t('addDefaults: an unknown priority is not a default', () => eq(D({ priority: 'Z' }), {}));
 
-t('priRank: 1 highest, then 2…6, H, M, L, none 0', () => {
-    const ranks = ['1','2','3','4','5','6','H','M','L',''].map(S.priRank);
-    eq(ranks, [9,8,7,6,5,4,3,2,1,0]);
-    assert.strictEqual(S.priRank('h'), 3);
+t('priRank: 1, 2, H, 3, 4, M, none, 5, 6, L, then an unknown one', () => {
+    const ranks = ['1','2','H','3','4','M','','5','6','L'].map(S.priRank);
+    eq(ranks, [10,9,8,7,6,5,4,3,2,1]);
+    assert.strictEqual(S.priRank(undefined), 4);
+    assert.strictEqual(S.priRank('h'), 8);
     assert.strictEqual(S.priRank('X'), 0);
 });
 const desc = list => list.map(x => x.description);
 t('sort priority reversed: highest first, 1–6 above H (bug 12)', () =>
-    eq(desc(S.tasks(tasks, 'priority', true)), ['Write spec', 'Buy milk', 'File taxes', 'Call Bob']));
-t('sort priority ascending: none first', () =>
-    eq(desc(S.tasks(tasks, 'priority', false)), ['Call Bob', 'File taxes', 'Buy milk', 'Write spec']));
+    eq(desc(S.tasks(tasks, 'priority', true)), ['Write spec', 'Buy milk', 'Call Bob', 'File taxes']));
+t('sort priority ascending: lowest first', () =>
+    eq(desc(S.tasks(tasks, 'priority', false)), ['File taxes', 'Call Bob', 'Buy milk', 'Write spec']));
+t('no priority sorts and compares between M and 5, as in task', () => {
+    const l = ['L', '6', 'M', undefined, '5', 'H', '3'].map(priority => ({ priority, description: priority || 'none' }));
+    eq(desc(S.tasks(l, 'priority', true)), ['H', '3', 'M', 'none', '5', '6', 'L']);
+    eq(desc(l.filter(x => F.matchesNav(x, { priority: '< M' }))), ['L', '6', 'none', '5']);
+    eq(desc(l.filter(x => F.matchesNav(x, { priority: '> 5' }))), ['M', 'none', 'H', '3']);
+});
+t("the order is whatever uda.priority.values says", () => {
+    const with_ = (v, f) => { S.setPriorities(v); try { f(); } finally { S.setPriorities(ORDER); } };
+    const rank = list => [...list].sort((a, b) => S.priRank(b) - S.priRank(a));
+    with_('H,M,L,', () => eq(rank(['', 'L', 'H', 'M']), ['H', 'M', 'L', '']));
+    with_('1,2,3', () => eq(rank(['', '3', '1']), ['1', '3', '']));          // no empty value: none last
+    with_('Now, Later,', () => {
+        eq(rank(['Later', '', 'Now']), ['Now', 'Later', '']);
+        eq(D({ priority: 'now' }), { priority: 'Now' });
+        eq(D({ priority: 'H' }), {});
+    });
+});
+t('setPriorities says when the order changed, and ignores an empty answer', () => {
+    eq([S.setPriorities(ORDER), S.setPriorities(''), S.setPriorities(undefined)], [false, false, false]);
+    assert.strictEqual(S.priRank('1'), 10);
+});
 t('sort urgency keeps server order, or reverses it', () => {
     assert.strictEqual(S.tasks(tasks, 'urgency', false), tasks);
     eq(desc(S.tasks(tasks, 'urgency', true)), desc(tasks).reverse());

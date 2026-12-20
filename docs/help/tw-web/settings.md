@@ -164,11 +164,14 @@ recurrence.field=r
 tw-web leaves recurrence to the [recurrence-overhaul hook](https://github.com/linuxcaffe/tw-recurrence_overhaul-hook), so Taskwarrior's own [recurrence](../taskwarrior/recurrence.md) is switched off, and tw-web looks for the hook's `r` attribute (`r:1mo`) instead of `recur`.
 See [Recurrence](recurrence.md).
 
-Priority is the one setting tw-web needs that isn't in this file, because it changes a built-in attribute.
-Numeric priorities as well as H, M and L:
+Priority isn't in this file, because it changes a built-in attribute: tw-web takes whatever values and order your Taskwarrior has.
+For numeric priorities as well as H, M and L:
 
 ```
-uda.priority.values=1,2,3,4,5,6,H,M,L
+uda.priority.values=1,2,H,3,4,M,,5,6,L
 ```
+
+The List, Kanban and the `<` and `>` priority filters use this order, highest first, whatever the values are.
+The empty value, between the two commas, places tasks with no priority.
 
 See [Priority](../taskwarrior/priority.md) for how 2.6.2 treats priority as a UDA.
