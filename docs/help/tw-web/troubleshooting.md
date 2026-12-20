@@ -99,4 +99,4 @@ $ taskutil web probe --port 5000
 ## Still stuck?
 
 The README covers the network settings and the phone setup in full: [tw-web on GitHub](https://github.com/linuxcaffe/tw-web#readme).
-For Taskwarrior itself, see [Getting Help](../taskwarrior/help.md) and `task diagnostics`.
+For Taskwarrior itself, run `task diagnostics` and report a bug at [Taskwarrior 2's issues](https://github.com/linuxcaffe/taskwarrior-2.x/issues), with its output.

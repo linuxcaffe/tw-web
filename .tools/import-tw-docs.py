@@ -30,8 +30,7 @@ SITE = 'https://taskwarrior.org'
 
 # Plan, "Prune list": everything that isn't TaskChampion or stale.
 TOPICS = [
-    'start', 'introduction', 'configuration', '30second', 'help',
-    'syntax', 'best-practices', 'examples', 'workflow', 'using_dates', 'unicode',
+    'start', 'introduction', 'configuration', '30second', 'syntax', 'best-practices', 'examples', 'workflow', 'using_dates', 'unicode',
     'searching', 'report', 'filter', 'priority', 'tags', 'dates', 'named_dates', 'durations',
     'verbosity', 'themes', 'terminology',
     'urgency', 'ids', 'context', 'recurrence', 'udas', 'escapes', 'dom', 'task',
@@ -49,6 +48,7 @@ DROPPED = {
     'taskserver/*': 'stale: Taskserver is unmaintained; the fleet syncs with gittw',
     'commands/synchronize': 'stale: Taskserver', 'history_td': 'stale: Taskserver',
     'build': 'stale: upstream develop builds 3.x', 'jobs': 'stale: old call for volunteers',
+    'help': "stale: upstream's support channels; Taskwarrior 2's are the fork's issues",
     '_index': 'replaced by the help index', 'commands/_index': 'replaced by the Commands tab',
     'commands/missing': "the site's broken-link page", 'man/*': 'not in this snapshot; task ships its man pages',
 }

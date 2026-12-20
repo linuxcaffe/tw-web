@@ -3,7 +3,7 @@ commit d69bc6107c424dc9f27918b583bc07b03cbfa46f (2024-03-17), the last before Ta
 Taskwarrior and its documentation are MIT licensed (see license.md); credit to the
 Taskwarrior authors and the tw.org contributors.
 
-Kept: 43 topic pages and 15 command pages.
+Kept: 42 topic pages and 15 command pages.
 Dropped:
   upgrade-3: 3.x only
   sync: 3.x only (TaskChampion)
@@ -12,6 +12,7 @@ Dropped:
   history_td: stale: Taskserver
   build: stale: upstream develop builds 3.x
   jobs: stale: old call for volunteers
+  help: stale: upstream's support channels; Taskwarrior 2's are the fork's issues
   _index: replaced by the help index
   commands/_index: replaced by the Commands tab
   commands/missing: the site's broken-link page
