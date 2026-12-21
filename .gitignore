@@ -67,3 +67,8 @@ settings.json
 # Claude Code orientation and skills: local only, not published
 CLAUDE.md
 .claude/
+
+# Added by make-awesome.py --gitignore
+logs/
+dev/
+*.orig
