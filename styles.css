@@ -677,6 +677,7 @@ a.ann-link:hover { text-decoration: underline; }
 }
 :is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed) .card-meta {
     flex: 0 0 auto;           /* meta never squeezes desc; wraps to next line if needed */
+    margin-left: auto;        /* on a line of its own it stays at the right edge */
     white-space: nowrap;
     gap: 4px;
 }
