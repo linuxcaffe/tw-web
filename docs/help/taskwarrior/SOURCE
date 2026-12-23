@@ -39,3 +39,5 @@ Changed since the import (page: what and why):
     out and what's changed (this list, for readers). The Taskwarrior tab's head links it.
   3rd-party.md, ids.md, terminology.md (2026-11-29): a `note:` in the front matter (help.js
     shows it above the page) where 2.x's plain-text data files or Taskserver matter.
+  recurrence.md (2026-12-23): a first section on recurrence by rules (r, type:chain, convert) in
+    Taskwarrior 2.7; the imported text follows under "The older recurrence". Source: 2.7's task(1).

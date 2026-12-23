@@ -36,5 +36,6 @@ The pages are kept here now, checked against `task` 2.6.2 where they'd gone stal
 - [Date & Time](dates.md) and [Named Dates](named_dates.md): period dates as 2.6.2 resolves them
   (`task calc`): `sow` is this Monday, `eom` the last second of the month, `someday` is 9999-12-30.
 - [DOM](dom.md): `tags.<tag>`, annotation ordinals, the `tw.*` references, references in filters.
+- [How Recurrence Works](recurrence.md): a first section on recurrence by rules, new in Taskwarrior 2.7.
 - [Usage Examples](examples.md): `tw.width`/`tw.height` (the `context.*` names were deprecated in 2.6.0).
 - [Tags & Virtual Tags](tags.md): `due:today` matches the whole day in 2.6.2.

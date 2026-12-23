@@ -1,15 +1,17 @@
 ---
 title: "Recurrence"
 category: "Working with tasks"
-summary: "Recurring tasks with the recurrence-overhaul hook: the Recur line, templates and instances, the ring round the dot"
+summary: "Recurring tasks, by Taskwarrior 2.7 or the recurrence-overhaul hook: the Recur line, templates and instances, the ring round the dot"
 ---
 # Recurrence
 
 Some tasks come back: the rent, the recycling, a weekly review.
-tw-web handles them with the [recurrence-overhaul hook](https://github.com/linuxcaffe/tw-recurrence_overhaul-hook), which replaces Taskwarrior's own [recurrence](../taskwarrior/recurrence.md) with rules that know about real months and weekdays.
-The hook decides everything; tw-web shows you what it did, and passes on what it says.
+Taskwarrior 2.7 brings them back by rules that know about real months and weekdays: see [How Recurrence Works](../taskwarrior/recurrence.md).
+On Taskwarrior 2.6, the [recurrence-overhaul hook](https://github.com/linuxcaffe/tw-recurrence_overhaul-hook) does the same, on the same tasks.
+Whichever does it decides everything; tw-web shows you what it did, and passes on what it says.
+On this page, "the hook" is either of them. (`task diag` says which one you have.)
 
-Install it with:
+On 2.6, install the hook with:
 
 ```
 $ tw -I recurrence-overhaul
@@ -65,7 +67,9 @@ As you fill the line in, tw-web gives hints: a rule needs a due or scheduled dat
 They're only hints.
 The hook is the one that decides, and if it refuses, its own words come back to you after the save.
 
-## One station makes recurring tasks
+## A station without the hook
+
+This is about Taskwarrior 2.6. On 2.7, every station can make recurring tasks.
 
 With gittw keeping two stations in step, a phone may run only a few hooks of its own (its `hooks.location`), and recurrence-overhaul needn't be one of them.
 There, a rule is saved as a plain `r` attribute: no template, no instances, and a later edit doesn't fix it, because the hook only acts when a rule is new.
@@ -78,7 +82,7 @@ To mend one made on the wrong station, run `task <id> modify r:` and then `task 
 A template keeps its Wait, Scheduled and Until as offsets from its anchor date, the due date or else the scheduled one, so every later instance gets them at the same distance.
 The dialog shows them that way, `due-1w`, with the date the offset gives beside the label (`Wait → 2030-01-24 09:00`).
 Type an offset (`due-2d`, `due-1mo`) and it's kept as you typed it, so `due-1mo` is a calendar month before each instance.
-Type anything else (`monday`, `2030-01-24`) and the hook turns it into an offset in seconds; the same goes for an offset typed on the command line as `wait:due-1mo`, which Taskwarrior has already made 30 days.
+Type anything else (`monday`, `2030-01-24`) and the hook turns it into an offset in seconds; on 2.6 the same goes for an offset typed on the command line as `wait:due-1mo`, which Taskwarrior has already made 30 days.
 Change the template, and the instances from then on follow.
 
 ## Editing an instance
@@ -91,4 +95,5 @@ If you'd like a change to carry forward, the hook says what to run after the sav
 
 - [Adding and editing](add-edit.md)
 - [Settings](settings.md#tw-web-rc), for `recurrence=no` and `recurrence.field=r`
+- [How Recurrence Works](../taskwarrior/recurrence.md), in Taskwarrior itself
 - [recurrence-overhaul](https://github.com/linuxcaffe/tw-recurrence_overhaul-hook), for every rule it reads

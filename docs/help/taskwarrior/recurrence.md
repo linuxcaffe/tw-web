@@ -2,8 +2,50 @@
 title: "How Recurrence Works"
 category: "Advanced Topics"
 source: "content/docs/recurrence.md"
+note: "Taskwarrior 2.7 has a new kind of recurrence, by rules: see the first section. The rest of the page is about the older kind, with `recur`, in Taskwarrior 2.6 and for tasks made by it."
 ---
 # How Recurrence Works
+
+## In Taskwarrior 2.7
+
+Give a task a rule, `r`, and a date to count from:
+
+```
+task add Pay the rent    r:1mo due:2027-01-31 wait:due-5d
+task add Team meeting    r:m:2tue due:2027-01-12
+task add Water the ferns r:3d type:chain due:tomorrow
+```
+
+The rent is due on January 31, February 28 and March 31, because a month is a calendar month.
+The meeting is on the second Tuesday of each month.
+The ferns are a chain: they want water three days after you last did it, whenever that was.
+
+Each becomes a **template**, which holds the rule, and an **instance**, the task you see and complete.
+There is one open instance at a time: finish or delete it, and the next one appears.
+`task recurring` shows both.
+
+- Change the template (`task 1 modify r:2w`, `due:…`, `wait:due-10d`), and its open instance follows. Changes to an instance stay with that instance.
+- `wait`, `scheduled` and `until` on a template are kept as offsets from its date, as you wrote them: every instance gets its own. `wait:someday` parks the series.
+- `rend:<date>` ends the series. So does deleting the template.
+- One `task undo` takes back a completion, and the next instance with it.
+- `recur:` is another word for `r:`.
+
+Every rule is in `man task`, under RECURRENCE.
+On Taskwarrior 2.6, the [recurrence-overhaul hook](https://github.com/linuxcaffe/tw-recurrence_overhaul-hook) gives you the same.
+A 2.6 machine that shares tasks with 2.7 needs it, 3.3.0 or later.
+
+### Tasks with the older `recur`
+
+They go on as they were, the way the rest of this page describes, until you convert them:
+
+```
+task convert
+```
+
+That shows what each would become, with its next date, and then asks. Answer `quit` to change nothing.
+One `task undo` takes back one series.
+
+## The older recurrence
 
 A recurring task is a task with a due date that keeps coming back as a reminder.
 Here is an example:
