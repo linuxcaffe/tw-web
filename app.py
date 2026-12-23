@@ -2175,9 +2175,13 @@ def _station_name():
     return name if re.fullmatch(r'[\w.-]{1,64}', name) else ''
 
 def _runs_recurrence():
-    """Whether this station's hooks include recurrence-overhaul's add and modify hooks. A station
+    """Whether this station makes recurring tasks: Taskwarrior 2.7 does (rc.recurrence.rules, which 2.6
+    doesn't have), else recurrence-overhaul's add and modify hooks. A 2.6 station
     can run a few hooks of its own (mobilize's hooks.location: s5 has no recurrence), and there r is
     stored as a plain field and no template is made. Doesn't see hooks=off (reads override it)."""
+    r = run_task_command(['task', '_get', 'rc.recurrence.rules'], readonly=True)
+    if r['success'] and r['stdout'].strip().lower() in ('1', 'y', 'yes', 'on', 'true'):
+        return True
     r = run_task_command(['task', '_get', 'rc.hooks.location'], readonly=True)
     loc = r['stdout'].strip() if r['success'] else ''
     hooks = Path(loc).expanduser() if loc else _task_dir() / 'hooks'

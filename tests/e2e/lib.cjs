@@ -85,7 +85,9 @@ async function withHolidays(days, fn) {
 // rend… UDAs), and the taskrc put back afterwards. The hooks keep their spool and logs in
 // TW_TASK_DIR (else ~/.task): the scratch data dir here, as on the scratch server.
 // { hooks: false }: the UDAs alone, a station that doesn't run the hook (s5).
-async function withRecurrence(fn, { hooks: withHooks = true } = {}) {
+// Without hooks: a 2.6 station that has none (Taskwarrior 2.7's own recurrence is switched off), or
+// with builtin, a 2.7 one.
+async function withRecurrence(fn, { hooks: withHooks = true, builtin = false } = {}) {
     guard();
     const repo = process.env.TW_E2E_RECURRENCE || path.join(os.homedir(), 'dev', 'tw-recurrence_overhaul-hook');
     if (!fs.existsSync(path.join(repo, 'on-add_recurrence.py')))
@@ -93,7 +95,7 @@ async function withRecurrence(fn, { hooks: withHooks = true } = {}) {
     const rc = process.env.TASKRC;
     const before = fs.readFileSync(rc, 'utf8');
     if (!withHooks) {
-        fs.writeFileSync(rc, before + `include ${path.join(repo, 'recurrence.rc')}\n`);
+        fs.writeFileSync(rc, before + `include ${path.join(repo, 'recurrence.rc')}\nrecurrence.rules=${builtin ? 1 : 0}\n`);
         try { return await fn(); } finally { fs.writeFileSync(rc, before); }
     }
     const hooks = path.join(path.dirname(rc), 'hooks');

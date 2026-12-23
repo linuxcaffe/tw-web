@@ -52,4 +52,14 @@ check(async pg => {
         expect(!quiet.includes('recurrence hook'), 'warned on a station with the hook: ' + quiet);
         await pg.evaluate(() => taskEditor.hide());
     });
+
+    // Taskwarrior 2.7 needs no hook: no warning
+    await withRecurrence(async () => {
+        await pg.goto(B + '/');
+        await pg.waitForSelector('.card-desc-text');
+        await typeRule(pg);
+        const quiet = await note(pg);
+        expect(!quiet.includes('recurrence hook'), 'warned on Taskwarrior 2.7: ' + quiet);
+        await pg.evaluate(() => taskEditor.hide());
+    }, { hooks: false, builtin: true });
 });

@@ -87,7 +87,7 @@ def test_native_recurrence_keeps_the_virtual_tag(app_module, monkeypatch):
 # as a plain field and makes no template (task 123, 2026-11-24). Recurring tasks are made on a
 # station that runs the hook (djp: "keep recurrence on yoga only"); tw-web says so, never blocks.
 
-def _station(app_module, monkeypatch, tmp_path, hooks=(), name='s5'):
+def _station(app_module, monkeypatch, tmp_path, hooks=(), name='s5', rules=''):
     d = tmp_path / 'hooks.d'
     d.mkdir()
     for h in hooks:
@@ -98,6 +98,8 @@ def _station(app_module, monkeypatch, tmp_path, hooks=(), name='s5'):
         calls.append(args)
         if args[1:] == ['_get', 'rc.hooks.location']:
             out = str(d)
+        elif args[1:] == ['_get', 'rc.recurrence.rules']:      # Taskwarrior 2.7's own recurrence
+            out = rules
         elif args[1:] == ['_get', 'rc.gittw.device']:
             out = name
         elif 'export' in args:
@@ -121,6 +123,19 @@ def test_station_says_whether_it_runs_the_recurrence_hook(client, app_module, mo
 def test_a_station_with_the_hook_runs_recurrence(client, app_module, monkeypatch, tmp_path):
     _station(app_module, monkeypatch, tmp_path, hooks=RECUR_HOOKS, name='yoga')
     assert client.get('/api/station', headers=LOCAL).get_json() == {'station': 'yoga', 'recurrence': True}
+
+
+def test_taskwarrior_27_needs_no_hook(client, app_module, monkeypatch, tmp_path):
+    _station(app_module, monkeypatch, tmp_path, rules='1')
+    assert client.get('/api/station', headers=LOCAL).get_json()['recurrence'] is True
+    body = client.post('/api/task/add', json={'description': 'pay', 'due': '2030-01-31T00:00:00',
+                                              'r': '1mo'}).get_json()
+    assert not body.get('warnings')
+
+
+def test_27_with_its_recurrence_switched_off_needs_the_hook(client, app_module, monkeypatch, tmp_path):
+    _station(app_module, monkeypatch, tmp_path, rules='0')
+    assert client.get('/api/station', headers=LOCAL).get_json()['recurrence'] is False
 
 
 def test_a_hook_that_cannot_run_does_not_count(client, app_module, monkeypatch, tmp_path):

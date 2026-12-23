@@ -303,7 +303,7 @@ class TaskEditor {
         });
         this.modal.querySelectorAll('input[name="te-rtype"]').forEach(r =>
             r.addEventListener('change', () => this._recurHints()));
-        // Whether this station runs the recurrence hook (s5 doesn't): the Recur line warns if not
+        // Whether this station makes recurring tasks (Taskwarrior 2.7, or the hook): the Recur line warns if not
         TW.api.get('api/station').then(d => { this._station = d; this._recurHints(); }).catch(() => {});
         // Date order: hints as the four dates change
         ['#task-editor-due', '#task-editor-scheduled', '#task-editor-wait', '#task-editor-until'].forEach(sel => {
