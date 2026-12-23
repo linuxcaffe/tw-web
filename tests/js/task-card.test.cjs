@@ -8,7 +8,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ctx = { window: {}, document: { addEventListener() {} },
-              TW: { recur: { kind: () => '' }, nbHealth: () => Promise.resolve({}) } };
+              TW: { recur: { kind: () => '' }, indicators: { of: () => [] }, nbHealth: () => Promise.resolve({}) } };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'task-card.js'), 'utf8')
                 + '\nthis.TaskCardManager = TaskCardManager;', ctx);

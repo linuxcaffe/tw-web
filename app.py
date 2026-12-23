@@ -2199,12 +2199,23 @@ def station():
     hook (the editor's Recur line warns when it doesn't)."""
     return jsonify({'station': _station_name(), 'recurrence': _runs_recurrence()})
 
+_INDICATOR_RE = re.compile(r'uda\.([^.=]+)\.(?:([^=]+)\.)?indicator=(.*\S.*)')
+
 @app.route('/api/config', methods=['GET'])
 def get_config():
-    """Return current UI settings (settings.json > config.py > defaults), plus task's own
-    priority_values (uda.priority.values), the order TW.sort uses; that one is read-only here."""
-    r = run_task_command(['task', 'rc.context=none', '_get', 'rc.uda.priority.values'], readonly=True)
-    return jsonify({**_load_settings(), 'priority_values': r['stdout'].strip() if r['success'] else ''})
+    """Return current UI settings (settings.json > config.py > defaults), plus two of task's own,
+    read-only here: priority_values (uda.priority.values), the order TW.sort uses, and indicators,
+    {uda: {value: symbol}} from uda.<uda>.<value>.indicator, with uda.<uda>.indicator (what task's
+    own reports show) under the value ''."""
+    r = run_task_command(['task', 'rc.context=none', '_show'], readonly=True)
+    priorities, indicators = '', {}
+    for line in r['stdout'].splitlines() if r['success'] else []:
+        if line.startswith('uda.priority.values='):
+            priorities = line.split('=', 1)[1].strip()
+        m = _INDICATOR_RE.match(line)
+        if m:
+            indicators.setdefault(m.group(1), {})[m.group(2) or ''] = m.group(3).strip()
+    return jsonify({**_load_settings(), 'priority_values': priorities, 'indicators': indicators})
 
 @app.route('/api/config', methods=['POST'])
 def set_config():

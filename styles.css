@@ -570,6 +570,9 @@ h2 {
 .card-sched { font-size: 0.78em; color: #4a90e2; }
 .card-dur  { font-size: 0.78em; color: var(--text-muted); }
 .card-tag  { font-size: 0.75em; color: var(--tw-text-label); background: var(--bg3); padding: 1px 5px; border-radius: 8px; }
+/* A UDA value's symbol (TW.indicators): on lines; an open card spells it out in its extras */
+.card-ind  { font-size: 0.85em; cursor: default; }
+:is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card.expanded, :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card:not(.collapsed)) .card-ind { display: none; }
 
 .card-extras {
     font-size: 0.74em;

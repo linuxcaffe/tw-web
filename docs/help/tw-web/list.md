@@ -49,6 +49,7 @@ A card shows:
 
 - a **priority dot**, red for H (and 1, 2), amber for M (3, 4), green for L (5, 6); a ring around it means a recurring task, see [Recurrence](recurrence.md)
 - the **description**, then the project, due and scheduled dates, duration and tags; the due date turns amber when it's less than three days off, red once it's past
+- on a row, a **symbol** for a user, a group or any UDA value you've given one, see [Settings](settings.md#symbols-for-uda-values)
 - an **extras** line for the rest, from its `id:` to its `urgency:`: what it depends on (`dep:12`), its wait date, its recurrence rule and any UDA's value
 - its **annotations**, with links you can click (see [Annotations and links](annotations.md))
 

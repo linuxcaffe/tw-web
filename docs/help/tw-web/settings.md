@@ -164,6 +164,26 @@ recurrence.field=r
 tw-web leaves recurrence to the [recurrence-overhaul hook](https://github.com/linuxcaffe/tw-recurrence_overhaul-hook), so Taskwarrior's own [recurrence](../taskwarrior/recurrence.md) is switched off, and tw-web looks for the hook's `r` attribute (`r:1mo`) instead of `recur`.
 See [Recurrence](recurrence.md).
 
+### Symbols for UDA values
+
+A UDA can have a symbol that shows at the end of a task's line, so a task that's someone's, or a group's, stands out in every view.
+Give the attribute one, and any of its values one of their own:
+
+```
+uda.user.indicator=👤
+uda.user.sam.indicator=🦊
+uda.group.dev.indicator=🛠
+```
+
+Here `user:sam` shows 🦊 and any other user 👤.
+Point at a symbol to see the attribute and value; an open card spells them out instead.
+An indicator made of plain letters or digits, like the `K` above, doesn't show in tw-web.
+
+Put them in your `.taskrc`, or in `~/.task/local.rc` for this device only.
+Taskwarrior's own reports show the attribute's symbol for every value, in a `user.indicator` column.
+
+### Priority
+
 Priority isn't in this file, because it changes a built-in attribute: tw-web takes whatever values and order your Taskwarrior has.
 For numeric priorities as well as H, M and L:
 

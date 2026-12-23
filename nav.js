@@ -1493,12 +1493,14 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             _updateFilterBar(getState());   // refresh with real context expressions
         });
 
-        // Background: fetch notification timeout, nb-web's address for the N key, and task's priority order
+        // Background: fetch notification timeout, nb-web's address for the N key, task's priority order and indicators
         fetch('api/config').then(r => r.json()).then(d => {
             window.twNotifTimeout = (d.notification_timeout != null) ? d.notification_timeout : 3000;
             _siblingHref = _siblingUrl((d.annotation_launchers || {}).nb);
             _addSiblingItem();
-            if (typeof TW !== 'undefined' && TW.sort && TW.sort.setPriorities(d.priority_values)) {
+            if (typeof TW === 'undefined' || !TW.sort) return;
+            const changed = [TW.sort.setPriorities(d.priority_values), TW.indicators.set(d.indicators)];
+            if (changed.some(Boolean)) {
                 document.dispatchEvent(new CustomEvent('tw-filter-change',
                     { detail: { ...getState(), clientOnly: true } }));
             }

@@ -161,7 +161,12 @@ class TaskCardManager {
         const recur       = TW.recur.kind(task);
         const recurClass  = recur ? ` recur-${recur}` : '';
         const dotHtml     = (priClass || recur) ? `<span class="card-pri-dot ${priClass}${recurClass}"></span>` : '';
-        const metaContent = proj + dueHtml + schedHtml + durHtml + tagsHtml;
+        // user:, group: … as symbols, on a line only: a card's extras spell them out
+        const indHtml     = TW.indicators.of(task).map(({ name, value, symbol }) => {
+            const label = this._e(`${name}:${value}`).replace(/"/g, '&quot;');   // _e leaves quotes alone
+            return `<span class="card-ind" role="img" title="${label}" aria-label="${label}">${this._e(symbol)}</span>`;
+        }).join('');
+        const metaContent = proj + dueHtml + schedHtml + durHtml + tagsHtml + indHtml;
         const metaHtml    = metaContent ? `<div class="card-meta">${metaContent}</div>` : '';
         if (anns.length) card.dataset.annotated = '1';
 

@@ -54,6 +54,39 @@ TW.sort = (() => {
     return { setPriorities, priIndex, priValue, priRank, tasks };
 })();
 
+// ── TW.indicators ─────────────────────────────────────────────────────────────
+// The symbols a task's UDAs show on its line: uda.user.djp.indicator for user:djp, else
+// uda.user.indicator for any user. Plain letters and digits (R, W, K) are for task's own reports and
+// don't show here. Handed over by nav.js and kept in localStorage, as the priority order is.
+TW.indicators = (() => {
+    const KEY = 'tw-indicators';
+    let map = {};
+
+    // next: {uda: {value: symbol, '': symbol}}. Returns true when it changed
+    function set(next) {
+        const json = JSON.stringify(next || {});
+        if (json === JSON.stringify(map)) return false;
+        map = JSON.parse(json);
+        try { localStorage.setItem(KEY, json); } catch {}
+        return true;
+    }
+    try { set(JSON.parse(localStorage.getItem(KEY))); } catch {}
+
+    const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
+
+    // [{ name, value, symbol }], by attribute name
+    function of(task) {
+        return Object.keys(map).sort().flatMap(name => {
+            const value = String(own(task, name) ?? '');
+            if (!value) return [];
+            const symbol = own(map[name], value) ?? own(map[name], '');
+            return symbol && !/^[\p{L}\p{N}]+$/u.test(symbol) ? [{ name, value, symbol }] : [];
+        });
+    }
+
+    return { set, of };
+})();
+
 // ── TW.filter ─────────────────────────────────────────────────────────────────
 // The nav bar's filter, priority, project and tags inputs, applied client-side.
 TW.filter = (() => {

@@ -9,6 +9,7 @@ const ctx = { TW: {}, window: {} };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', '..', 'tw-filter.js'), 'utf8'), ctx);
 const { filter: F, sort: S, recur: R, edate: E } = ctx.TW;
+const I = ctx.TW.indicators;
 const ORDER = '1,2,H,3,4,M,,5,6,L';
 S.setPriorities(ORDER);
 
@@ -16,6 +17,19 @@ S.setPriorities(ORDER);
 const eq = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
 let n = 0;
 function t(name, fn) { fn(); n++; }
+
+t('indicators: a value\'s own symbol, else the attribute\'s; letters and unset attributes show none', () => {
+    const map = { user: { '': '👤', djp: '🦫' }, group: { dev: '🛠' }, state: { '': 'K' }, rtemplate: { '': 'R' } };
+    assert.strictEqual(I.set(map), true);
+    assert.strictEqual(I.set(map), false);
+    const got = task => I.of(task).map(i => `${i.name}:${i.value}${i.symbol}`).join(' ');
+    assert.strictEqual(got({ user: 'djp', group: 'dev', state: 'todo' }), 'group:dev🛠 user:djp🦫');
+    assert.strictEqual(got({ user: 'sam', group: 'other' }), 'user:sam👤');
+    assert.strictEqual(got({ user: 'constructor', rtemplate: 'x' }), 'user:constructor👤');
+    assert.strictEqual(got({ user: '', description: 'x' }), '');
+    assert.strictEqual(I.set(undefined), true);
+    assert.strictEqual(got({ user: 'djp' }), '');
+});
 
 const tasks = [
     { description: 'Buy milk',   project: 'home',      priority: 'H', tags: ['shop'] },
