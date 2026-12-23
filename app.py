@@ -7,7 +7,9 @@ A lightweight Flask server for the tw-web Taskwarrior PWA
 from flask import Flask, jsonify, request, send_from_directory, Response
 from flask_cors import CORS
 from flask_sock import Sock
+from simple_websocket import ConnectionClosed
 import signal
+import socket
 import subprocess
 import json
 import os
@@ -787,6 +789,20 @@ def _pty_argv(payload, shell_bin):
 
 @sock.route('/ws/pty')
 def ws_pty(ws):
+    """A terminal (_pty_session). Once it returns, flask-sock has Werkzeug write an HTTP response on the
+    same socket, after the close frame. When the browser reads that together with the last output it
+    reports "Invalid frame header" and drops the output, [done] included: so end the sending here."""
+    try:
+        _pty_session(ws)
+    finally:
+        try:
+            ws.close()
+            ws.sock.shutdown(socket.SHUT_WR)   # Werkzeug's write fails quietly, as for a client that left
+        except (ConnectionClosed, OSError):
+            pass
+
+
+def _pty_session(ws):
     """WebSocket PTY: run a command in a real pseudo-terminal.
     Client sends first message: JSON {"kind": "task"|"shell", "cmd": "start 111", "cwd", "init"}
     (see _pty_argv)

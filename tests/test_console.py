@@ -162,3 +162,33 @@ def test_commands_route_is_not_open_to_the_extension(app_module):
 
 def test_debug_route_is_gone(client):
     assert client.post('/api/debug', json={'msg': 'x'}, headers=O).status_code in (404, 405)
+
+
+def test_nothing_follows_the_close_frame(app_module):
+    # 2026-12-23: Werkzeug's HTTP response came after it on the same socket. A browser that read both
+    # at once said "Invalid frame header" and dropped the command's last output.
+    import base64
+    import json
+    import socket
+    import threading
+    from werkzeug.serving import make_server
+    server = make_server('127.0.0.1', 0, app_module.app, threaded=True)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with socket.create_connection(('127.0.0.1', server.server_port), timeout=10) as s:
+            host = f'localhost:{server.server_port}'
+            s.sendall((f'GET /ws/pty HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\n'
+                       'Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n'
+                       f'Sec-WebSocket-Key: {base64.b64encode(b"0" * 16).decode()}\r\n\r\n').encode())
+            while not s.recv(1024).endswith(b'\r\n\r\n'):
+                pass
+            first = json.dumps({'kind': 'shell', 'cmd': 'echo hello'}).encode()
+            s.sendall(bytes([0x81, 0x80 | len(first)]) + bytes(4) + first)   # masked with zeros
+            got = b''
+            while data := s.recv(4096):
+                got += data
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert b'hello' in got and b'[done]' in got
+    assert got.endswith(b'\x88\x02\x03\xe8'), got[-80:]     # close, 1000: the last thing sent
