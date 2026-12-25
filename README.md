@@ -1,6 +1,6 @@
 # tw-web
 
-[![tests](https://github.com/linuxcaffe/tw-web/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/linuxcaffe/tw-web/actions/workflows/tests.yml?query=branch%3Amain)
+[![tests](https://raw.githubusercontent.com/linuxcaffe/tw-web/badges/tests-main.svg)](https://github.com/linuxcaffe/tw-web/actions/workflows/tests.yml?query=branch%3Amain)
 
 A powerful, mobile-friendly web interface for [Taskwarrior](https://taskwarrior.org) 2.6.x —
 installable as a PWA, usable from any browser, including on Android via Termux.
