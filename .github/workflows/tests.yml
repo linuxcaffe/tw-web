@@ -18,6 +18,8 @@ jobs:
     name: Python ${{ matrix.python }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      passed: ${{ steps.test.outputs.passed }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,12 +56,15 @@ jobs:
           python .tools/check-refs.py
           python .tools/check-breakpoints.py
       - name: Test
+        id: test
         run: |
           python -m pytest tests -rs --durations=5 --junitxml="$RUNNER_TEMP/results.xml"
           python - "$RUNNER_TEMP/results.xml" <<'PY'
-          import sys, xml.etree.ElementTree as ET
+          import os, sys, xml.etree.ElementTree as ET
           s = next(ET.parse(sys.argv[1]).getroot().iter('testsuite'))
           print(s.get('tests'), 'tests,', s.get('skipped'), 'skipped')
+          passed = int(s.get('tests')) - sum(int(s.get(k)) for k in ('skipped', 'failures', 'errors'))
+          print(f'passed={passed}', file=open(os.environ['GITHUB_OUTPUT'], 'a'))
           sys.exit('Some tests were skipped: every one must run here' if s.get('skipped') != '0' else 0)
           PY
 
@@ -67,6 +72,11 @@ jobs:
     name: Pages ${{ matrix.part }} of 4
     runs-on: ubuntu-24.04     # Playwright 1.57 (package-lock.json) has no Chromium for 26.04
     timeout-minutes: 20
+    outputs:          # each part sets its own
+      part1: ${{ steps.pages.outputs.part1 }}
+      part2: ${{ steps.pages.outputs.part2 }}
+      part3: ${{ steps.pages.outputs.part3 }}
+      part4: ${{ steps.pages.outputs.part4 }}
     strategy:
       fail-fast: false
       matrix:
@@ -109,7 +119,20 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx playwright install --with-deps chromium-headless-shell
       - name: Check the pages
+        id: pages
         run: |
+          set -o pipefail
           mapfile -t checks < <(cd tests/e2e && ls *.check.cjs | awk -v part=${{ matrix.part }} 'NR % 4 == part % 4')
           echo "${#checks[@]} checks"
-          python tests/e2e/run.py "${checks[@]}"
+          python tests/e2e/run.py "${checks[@]}" | tee "$RUNNER_TEMP/pages.log"
+          echo "part${{ matrix.part }}=$(sed -n 's/^e2e: \([0-9]*\) pass.*/\1/p' "$RUNNER_TEMP/pages.log")" >> "$GITHUB_OUTPUT"
+
+  badge:
+    needs: [tests, pages]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref_name == 'main' }}
+    permissions:
+      contents: write
+    uses: linuxcaffe/awesome-taskwarrior/.github/workflows/count-badge.yml@main
+    with:
+      result: ${{ needs.tests.result == 'success' && needs.pages.result == 'success' && 'success' || 'failure' }}
+      passed: ${{ needs.tests.outputs.passed }} ${{ needs.pages.outputs.part1 }} ${{ needs.pages.outputs.part2 }} ${{ needs.pages.outputs.part3 }} ${{ needs.pages.outputs.part4 }}
