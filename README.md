@@ -1,5 +1,7 @@
 # tw-web
 
+[![tests](https://github.com/linuxcaffe/tw-web/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/linuxcaffe/tw-web/actions/workflows/tests.yml?query=branch%3Amain)
+
 A powerful, mobile-friendly web interface for [Taskwarrior](https://taskwarrior.org) 2.6.x —
 installable as a PWA, usable from any browser, including on Android via Termux.
 Part of the [awesome-taskwarrior](https://github.com/linuxcaffe/awesome-taskwarrior) ecosystem.
@@ -401,6 +403,10 @@ How the pieces fit together across stations (a phone and a desktop, synced): [Ta
 ---
 
 ## Project status
+
+**Tested in a real browser.** Every push runs the whole test suite on GitHub: more than 800 tests of the server, on
+Python 3.10 and 3.14, and more than 100 checks that open the pages in a headless Chromium and use them (dragging
+calendar entries, editing on the Kanban board, swiping on a phone-sized screen), against the released Taskwarrior 2.
 
 Active development. The interface is stable for daily use. Hook integration (PTY console, `tw_needs_pty` protocol) is new and well-tested on Linux; Android/Termux hook support depends on which hooks you have installed.
 
