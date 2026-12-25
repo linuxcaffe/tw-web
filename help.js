@@ -2,7 +2,9 @@
 // Routes (location.hash): #<tab>, #<tab>/<page>, #<tab>/<page>/<anchor>, #<tab>/<category-slug>.
 // Pages come from api/help (index) and api/help/page/<tab>/<name>; the Commands tab lists
 // api/help/commands (`task commands`), linking the commands that have a page.
-// Page markdown is ours, but raw HTML in it is shown as text, never parsed (S6).
+// #apps/<name>[/<anchor>] is an installed app's README (Menu → Apps; api/apps/readme/<name>), with no tab.
+// Page markdown is ours, but raw HTML in it is shown as text, never parsed (S6). An app's README isn't
+// ours: its raw HTML is left out, its links are http(s) only, and nothing loads from outside.
 (function () {
     'use strict';
 
@@ -265,11 +267,72 @@
         else window.scrollTo(0, 0);
     }
 
+    // ── an app's README (Menu → Apps) ───────────────────────────────────────
+    let dropHtml = false;       // a README's raw HTML (badges, centring) is left out, not shown as text
+    function renderReadme(name, repo, md) {
+        const inert = document.createElement('template');
+        dropHtml = true;
+        try { inert.innerHTML = marked.parse(md); } finally { dropHtml = false; }
+        const root = inert.content;
+        root.querySelectorAll('img').forEach(img => {
+            const src = img.getAttribute('src') || '';
+            // badges go; the repo's own pictures become their names
+            if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(src)) img.remove();
+            else img.replaceWith(make('span', 'help-image', '[image: ' + (img.getAttribute('alt') || src) + ']'));
+        });
+        root.querySelectorAll('a').forEach(a => {
+            if (!a.textContent.trim()) { a.remove(); return; }
+            const href = a.getAttribute('href') || '';
+            if (href.startsWith('#')) { a.setAttribute('href', '#apps/' + name + '/' + href.slice(1)); return; }
+            let url = null;
+            try { url = new URL(href, repo ? repo.replace(/\/$/, '') + '/blob/HEAD/' : undefined); } catch (e) { /* no link */ }
+            if (!url || !/^https?:$/.test(url.protocol)) { a.removeAttribute('href'); return; }
+            a.href = url.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        });
+        const box = make('div', 'help-md');
+        box.appendChild(root);
+        box.querySelectorAll('h1, h2, h3, h4').forEach(h => { h.id = slug(h.textContent); });
+        return box;
+    }
+
+    async function showReadme(name, anchor) {
+        const seq = (showPage.seq = (showPage.seq || 0) + 1);
+        const wait = make('div', 'loading');
+        wait.appendChild(window.twNav.spinner('Loading the README'));
+        el.page.replaceChildren(wait);
+        let data;
+        try {
+            data = await (await fetch('api/apps/readme/' + encodeURIComponent(name))).json();
+        } catch (e) {
+            data = { success: false, error: "tw-web server isn't answering" };
+        }
+        if (seq !== showPage.seq) return;
+        const back = make('a', 'help-back', '← Back');
+        back.href = './';
+        back.addEventListener('click', e => { e.preventDefault(); window.twNav.leaveHelp(); });
+        el.page.replaceChildren(back, data.success ? renderReadme(name, data.repo, data.markdown)
+                                                   : make('p', 'help-error', data.error || 'No README here for that app'));
+        const target = anchor && document.getElementById(anchor);
+        if (target) target.scrollIntoView();
+        else window.scrollTo(0, 0);
+    }
+
     // ── routing ─────────────────────────────────────────────────────────────
     let shown = { tab: null, list: false };
     function route() {
         const { tab, name, anchor } = parseHash();
         if (shown.list && shown.tab) scrolls[shown.tab] = window.scrollY;
+        const app = decodeURIComponent(location.hash).match(/^#apps\/([^/]+)(?:\/(.*))?$/);
+        if (app) {
+            el.tabs.querySelectorAll('.help-tab').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', false); });
+            el.sub.hidden = true;
+            el.head.textContent = '';
+            Object.values(lists).forEach(l => { l.hidden = true; });
+            el.page.hidden = false;
+            shown = { tab: null, list: false };
+            showReadme(app[1], app[2]);
+            return;
+        }
         const t = TABS.find(x => x.id === tab);
         const top = t.parent || t.id;
         el.tabs.querySelectorAll('.help-tab').forEach(b => {
@@ -310,7 +373,7 @@
             lists: document.getElementById('help-lists'), page: document.getElementById('help-page'),
             sub: document.getElementById('help-sub'),
         };
-        marked.use({ renderer: { html: tok => esc(tok.text || tok.raw || '') } });
+        marked.use({ renderer: { html: tok => dropHtml ? '' : esc(tok.text || tok.raw || '') } });
         TOP.forEach(t => {
             const b = make('button', 'help-tab', t.label);
             b.type = 'button';

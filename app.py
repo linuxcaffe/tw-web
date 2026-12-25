@@ -774,12 +774,22 @@ def _hook_signals(result, args):
 def _pty_argv(payload, shell_bin):
     """argv for /ws/pty's first message {kind, cmd}, and whether it's an interactive shell.
     kind 'task' (the default) runs `task <cmd>`; 'shell' runs cmd with `$SHELL -c` (a spooled
-    command is a shell command line, CONVENTIONS §3); an empty cmd opens a shell.
-    Raises ValueError for an unknown kind or a task command that doesn't split."""
+    command is a shell command line, CONVENTIONS §3); an empty cmd opens a shell. 'tw' runs
+    `tw -I|-u|-r APP` (Menu → Apps) and nothing else of tw's, with no shell: the names come from
+    a registry on the network.
+    Raises ValueError for an unknown kind, a task command that doesn't split, or another tw command."""
     kind = payload.get('kind') or 'task'
     cmd  = (payload.get('cmd') or '').strip()
-    if kind not in ('task', 'shell'):
+    if kind not in ('task', 'shell', 'tw'):
         raise ValueError(f'unknown kind {kind!r}')
+    if kind == 'tw':
+        words = cmd.split()
+        if len(words) != 2 or words[0] not in ('-I', '-u', '-r') or not _APP_NAME.fullmatch(words[1]):
+            raise ValueError(f'not a tw command the console runs: {cmd!r}')
+        tw = _tw()
+        if not tw:
+            raise ValueError('tw is not installed')
+        return [tw] + words, False
     if not cmd:
         return [shell_bin], True
     if kind == 'shell':
@@ -828,6 +838,10 @@ def _pty_session(ws):
         cmd_argv, shell_mode = _pty_argv(payload, shell_bin)
     except ValueError as e:
         ws.send(f'\r\n[pty] {e}\r\n')
+        return
+
+    is_tw = payload.get('kind') == 'tw'
+    if is_tw and not _wait_for_sync(ws.send):
         return
 
     # Resolve cwd — fall back to home dir if path doesn't exist
@@ -911,6 +925,8 @@ def _pty_session(ws):
         except OSError:
             pass
         proc.wait()
+        if is_tw:
+            _apps_forget()      # what's installed changed
 
     if not shell_mode:
         ws.send('\r\n[done]\r\n')
@@ -1767,6 +1783,98 @@ def get_commands():
                        'abbreviation_minimum': int(minimum[0]) if minimum[0].isdigit() else 2}
     _commands_cache_ts = time.time()
     return jsonify(_commands_cache)
+
+# ── Apps (Menu → Apps; tw:docs/tw-web-extensions-plan.md) ─────────────────────
+# tw-web shows what `tw -l --json` says and installs nothing itself: Install, Update and Remove run
+# the real tw in the console (_pty_argv, kind 'tw'), where it asks its own questions.
+TW_NEEDS = '2.25.0'          # the first tw with -l --json
+APPS_TIMEOUT = 25            # tw may fetch the registry
+APPS_CACHE = 60
+_APP_NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,63}')
+_apps_cache = {'at': 0.0, 'data': None}
+
+
+def _tw():
+    """tw's path: on PATH, or in ~/.task/scripts, where its installer puts it (as _gittw)."""
+    found = shutil.which('tw')
+    if found:
+        return found
+    candidate = Path.home() / '.task' / 'scripts' / 'tw'
+    return str(candidate) if os.access(candidate, os.X_OK) else None
+
+
+def _apps_forget():
+    _apps_cache['data'] = None
+
+
+def _wait_for_sync(say):
+    """Before a tw command (it may gittw pull): let a running sync finish. It doesn't keep the lock:
+    a question left unanswered in the console would then hold up every sync. False: gave up."""
+    if not _git_net_lock.acquire(blocking=False):
+        say('Waiting for the running sync to finish…\r\n')
+        if not _git_net_lock.acquire(timeout=SYNC_TIMEOUT):
+            say('The sync is still running. Try again when it has finished.\r\n')
+            return False
+    _git_net_lock.release()
+    return True
+
+
+def _apps():
+    """(answer, HTTP status) for /api/apps: tw's list, or that there's no tw, or that it's too old."""
+    if _apps_cache['data'] and time.time() - _apps_cache['at'] < APPS_CACHE:
+        return _apps_cache['data'], 200
+    none = {'success': True, 'tw': None, 'usable': False, 'need': TW_NEEDS, 'apps': []}
+    tw = _tw()
+    if not tw:
+        return none, 200
+    r = run_command([tw, '-l', '--json'], timeout=APPS_TIMEOUT)
+    try:
+        d = json.loads(r['stdout']) if r['success'] else None
+    except ValueError:
+        d = None
+    if not isinstance(d, dict) or not isinstance(d.get('apps'), list):
+        # An older tw ignores --json; a program that isn't ours has another version line
+        v = run_command([tw, '--version'])
+        m = re.search(r'^tw v(\d[\w.]*)', v['stdout'], re.M)
+        if not m:
+            return none, 200
+        numbers = lambda s: tuple(int(n) for n in re.findall(r'\d+', s))
+        if numbers(m.group(1)) < numbers(TW_NEEDS):
+            return {**none, 'tw': m.group(1)}, 200
+        why = (r['stderr'].strip().splitlines() or ['no list'])[-1]
+        return {'success': False, 'error': f'tw -l --json failed: {why}'}, 502
+    apps = []
+    for a in d['apps']:
+        if not isinstance(a, dict) or not _APP_NAME.fullmatch(str(a.get('name') or '')):
+            continue
+        repo = str(a.get('repo') or '')
+        apps.append({**a, 'repo': repo if re.match(r'https?://', repo) else None})
+    data = {**d, 'success': True, 'usable': True, 'need': TW_NEEDS, 'apps': apps}
+    if data.get('registry'):
+        _apps_cache.update(at=time.time(), data=data)
+    return data, 200
+
+
+@app.route('/api/apps')
+def get_apps():
+    """The fleet, as `tw -l --json` tells it. tw null: not installed; usable false: too old (need)."""
+    data, status = _apps()
+    return jsonify(data), status
+
+
+@app.route('/api/apps/readme/<name>')
+def get_app_readme(name):
+    """An installed app's README, by its name in the list: the file tw names, if it's a markdown
+    file in ~/.task/docs (links followed). No request text is joined into a path."""
+    data, _ = _apps()
+    entry = next((a for a in data.get('apps', []) if a['name'] == name), None)
+    docs = (Path.home() / '.task' / 'docs').resolve()
+    path = Path(str((entry or {}).get('readme') or '/')).expanduser().resolve()
+    if path.suffix != '.md' or docs not in path.parents or not path.is_file():
+        return jsonify({'success': False, 'error': 'No README here for that app'}), 404
+    return jsonify({'success': True, 'name': name, 'repo': entry['repo'],
+                    'markdown': path.read_text(encoding='utf-8', errors='replace')})
+
 
 # ── Help (tw:docs/tw-web-help-plan.md) ────────────────────────────────────────
 # Pages are markdown files under docs/help/, served only by name from the index

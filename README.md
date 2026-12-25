@@ -356,6 +356,11 @@ The Projects sidebar (left) and Tags sidebar (right) let you click to filter by 
 
 **Adding a run of related tasks:** a new task (Add or Log) starts with the filter bar's project, priority and tags, so with `home` and `H` in the filter every task you add is `project:home priority:H` until you change it. Only values that name one thing count: `home`, `.is:home`, `.has:next`, the `+` tags of `+next -x`; ranges and negatives (`< M`, `.none:`, `.hasnt:x`), virtual tags and the description search don't. Editing a task always shows the task's own values. In both, the project field suggests the projects the Projects sidebar lists.
 
+### Apps
+
+Menu → **Apps** lists the [awesome-taskwarrior](https://github.com/linuxcaffe/awesome-taskwarrior) hooks, scripts and apps,
+and installs, updates and removes them by running `tw` in the console. It needs `tw` 2.25.0 or later; without it, it shows how to install it.
+
 ### Command bar
 
 Press `f` (or the `⇅` button) to switch from filter inputs to the command bar. Type any Taskwarrior command or filter expression:

@@ -1,7 +1,7 @@
 ---
 title: "The menu"
 category: "Getting started"
-summary: "Everything behind the logo: About, Projects, Tags, Stats, History, Settings, Sync, Terminal, Help"
+summary: "Everything behind the logo: About, Projects, Tags, Stats, History, Apps, Settings, Sync, Terminal, Help"
 ---
 # The menu
 
@@ -26,6 +26,8 @@ On a phone, where the sidebars don't fit, this is how you get to them.
 **Stats** is `task stats`: how many tasks of each kind, how big the data is, and more, as a table.
 
 **History** lists what changed in your tasks, when, and by which user and station: see [History](history.md).
+
+**Apps** lists the awesome-taskwarrior apps, to install, update and remove: see [Apps](apps.md).
 
 **Settings** is where tw-web's own settings live: see [Settings](settings.md).
 

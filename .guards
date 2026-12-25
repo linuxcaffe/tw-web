@@ -131,6 +131,13 @@ app.py:def _opener
 nav.js:function _renderSyncStatus
 nav.js:'synced'
 
+# ── Apps (Menu → Apps): tw's own argv, no shell; names checked (tests/test_apps.py) ──
+app.py:_APP_NAME
+app.py:def _wait_for_sync
+app.py:'/api/apps'
+nav.js:function openAppsPanel
+help.js:function renderReadme
+
 # ── Updates: the menu's pill (tw-web's own checkout) ──
 app.py:def _version_info
 app.py:'/api/update'

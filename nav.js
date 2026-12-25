@@ -7,7 +7,7 @@
  * Bar 2 (btn-bar): [ctx buttons]  |  [Pending] [Recurring] [Waiting] [Completed] [Deleted]
  * Bar 3 (filter-bar): active filter summary — hidden when nothing active
  *
- * Side menu (logo click): About · Projects · Tags · Stats · History · Settings · Sync
+ * Side menu (logo click): About · Projects · Tags · Stats · History · Apps · Settings · Sync
  *
  * Public API:  window.twNav.getState()
  *              window.twNav.setState(patch, {clientOnly})
@@ -95,7 +95,7 @@
         { id: 'deleted',   label: 'Deleted'   },
     ];
 
-    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'History', 'Settings', 'Sync', 'Terminal', 'Help'];
+    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'History', 'Apps', 'Settings', 'Sync', 'Terminal', 'Help'];
 
     // ── State ─────────────────────────────────────────────────────────────────
     function defaultState() {
@@ -196,7 +196,8 @@
 
     let _ptyTerm = null;
 
-    // kind 'task' runs `task <cmd>`, 'shell' runs a shell command line; an empty cmd opens a shell
+    // kind 'task' runs `task <cmd>`, 'shell' runs a shell command line; an empty cmd opens a shell;
+    // 'tw' runs `tw <cmd>`, only -I, -u or -r APP (Menu → Apps)
     // reason: a hook's reason for the terminal (tw_needs_pty), shown before the command
     async function openPty(cmd, { autoClose = true, kind = 'task', reason = '' } = {}) {
         const out = document.getElementById('tw-cmd-output');
@@ -211,7 +212,7 @@
         }
 
         // Build output bar container
-        const _ptyLabel = cmd ? (kind === 'task' ? 'task ' + cmd : cmd) : 'terminal';
+        const _ptyLabel = cmd ? (kind === 'shell' ? cmd : kind + ' ' + cmd) : 'terminal';
         out.innerHTML = `<div id="tw-pty-titlebar"><span>${esc(reason ? reason + ' · ' + _ptyLabel : _ptyLabel)}</span><button id="tw-cmd-output-close" title="Close">×</button></div><div id="tw-pty-container"></div><div id="tw-pty-resize-handle"></div>`;
         out.classList.add('active', 'pty-mode');
         out.querySelector('#tw-cmd-output-close')?.addEventListener('click', () => {
@@ -335,7 +336,7 @@
     window.twNav = { getState, setState, stateToParams, setCount, setGrandTotal, getGrandTotal,
                      openSyncDialog, initProjectsSidebar, initTagsSidebar, showNotification, showOutput,
                      spinner, spinnerHTML,
-                     setRawFilter, clearRawFilter, openPty, nbWebHere, goNbWeb, nbWebCandidates,
+                     setRawFilter, clearRawFilter, openPty, leaveHelp, nbWebHere, goNbWeb, nbWebCandidates,
                      // BP.bars, where the bars stack and the brand reads "Task"; BP.phone, the phone layout
                      narrow: window.matchMedia(`(max-width: ${BP.bars}px)`),
                      phone:  window.matchMedia(`(max-width: ${BP.phone}px)`), bp: BP };
@@ -736,6 +737,26 @@
 .tw-stats-table td:last-child { text-align: right; color: #fff; font-weight: 500; font-variant-numeric: tabular-nums; }
 .tw-panel-loading { padding: 16px; color: rgba(255,255,255,0.4); font-size: 13px; }
 .tw-panel-error   { padding: 16px; color: #e74c3c; font-size: 13px; }
+.tw-app-mark { width: 16px; flex-shrink: 0; margin-right: 6px; text-align: center; font-size: 12px; color: rgba(255,255,255,0.3); }
+.tw-app-mark.installed { color: #2ecc71; }
+.tw-app-mark.update, .tw-app-mark.not-here, .tw-app-mark.unlisted { color: #f0b429; }
+.tw-app-box { padding: 6px 14px 12px 19px; background: rgba(255,255,255,0.04); font-size: 13px; line-height: 1.45; color: rgba(255,255,255,0.75); overflow-wrap: anywhere; }
+.tw-app-box p { margin: 0 0 6px; }
+.tw-app-box .tw-app-dim { font-size: 11px; color: rgba(255,255,255,0.5); }
+.tw-app-box { cursor: pointer; }   /* a click closes it */
+.tw-app-box .tw-app-files { margin-bottom: 6px; font-family: monospace; }
+.tw-app-box .tw-app-note { color: #f0b429; }
+.tw-app-box a { color: #3498db; text-decoration: none; margin-right: 14px; }
+.tw-app-box a:hover { text-decoration: underline; }
+.tw-app-act {
+    display: block; width: 100%; margin-top: 6px; padding: 6px 10px; text-align: left; cursor: pointer;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; color: #fff; font-size: 13px;
+}
+.tw-app-act:hover { background: rgba(52,152,219,0.3); }
+.tw-app-act code { font-size: 11px; color: rgba(255,255,255,0.55); }
+.tw-app-none { padding: 10px 16px; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.75); }
+.tw-app-none pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; background: #000; padding: 8px; border-radius: 4px; user-select: all; }
+.tw-app-none a { color: #3498db; }
 .tw-settings-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.06);
@@ -1255,6 +1276,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             else if (action === 'tags')       { openTagsPanel();     }
             else if (action === 'stats')      { openStatsPanel();    }
             else if (action === 'history')    { closeMenu(); openHistory(); }
+            else if (action === 'apps')       { openAppsPanel();     }
             else if (action === 'settings')   { openSettingsPanel(); }
             else if (action === 'terminal')   { closeMenu(); openTerminal(); }
             else if (action === 'help')       { closeMenu(); openHelp(); }
@@ -1582,6 +1604,106 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                     `uda.priority.values=1,2,H,3,4,M,,5,6,L` +
                 `</p>` +
             `</div>`;
+    }
+
+    // ── Apps panel: the awesome-taskwarrior fleet, as `tw -l --json` tells it (/api/apps) ──
+    // Install, Update and Remove run the real tw in the console; tw-web installs nothing itself.
+    const TW_INSTALL = 'curl -fsSL https://raw.githubusercontent.com/linuxcaffe/awesome-taskwarrior/main/install.sh | bash';
+    const APP_STATUS = {
+        installed:  ['●', 'Installed'],
+        update:     ['↑', 'Update available'],
+        'not-here': ['◐', 'Installed, not at work on this station'],
+        unlisted:   ['?', 'Installed, not in the registry'],
+        available:  ['○', 'Not installed'],
+    };
+
+    function _noTwHTML(d) {
+        const why = d.tw
+            ? `<p>This list needs <b>tw ${esc(d.need)}</b> or later; tw ${esc(d.tw)} is installed. The same line updates it:</p>`
+            : `<p><b>tw</b> is the package manager for awesome-taskwarrior: hooks, reports, scripts and apps ` +
+              `made for Taskwarrior. With it installed, they're listed here, to install, update and remove.</p>` +
+              `<p>To install it, run this in a terminal:</p>`;
+        return `<div class="tw-app-none">${why}<pre>${esc(TW_INSTALL)}</pre>` +
+            `<button type="button" class="tw-app-act" data-app-copy>Copy</button>` +
+            `<p style="margin-top:10px"><a href="https://github.com/linuxcaffe/awesome-taskwarrior" target="_blank" rel="noopener noreferrer">awesome-taskwarrior on GitHub →</a></p></div>`;
+    }
+
+    function _appBoxHTML(a) {
+        const versions = a.status === 'update' ? `${a.installed} → ${a.version}` : (a.installed || a.version || '');
+        const act = (flag, label) => `<button type="button" class="tw-app-act" data-app-act="${flag}">` +
+            `${label} <code>tw ${flag} ${esc(a.name)}</code></button>`;
+        const self = a.name === 'tw-web';      // removing it would take this page away; its update is the pill
+        let links = '';
+        if (a.readme) links += `<a href="help.html#apps/${encodeURIComponent(a.name)}">README</a>`;
+        else if (a.repo) links += `<a href="${esc(a.repo)}#readme" target="_blank" rel="noopener noreferrer">README</a>`;
+        if (a.repo) links += `<a href="${esc(a.repo)}" target="_blank" rel="noopener noreferrer">GitHub</a>`;
+        return (a.description ? `<p>${esc(a.description)}</p>` : '') +
+            `<p class="tw-app-dim">${[a.type, versions, APP_STATUS[a.status]?.[1]].filter(Boolean).map(esc).join(' · ')}</p>` +
+            (a.notes || []).map(n => `<p class="tw-app-dim tw-app-note">${esc(n)}</p>`).join('') +
+            (a.tags?.length ? `<p class="tw-app-dim">${a.tags.map(esc).join(', ')}</p>` : '') +
+            (a.files?.length ? `<div class="tw-app-dim tw-app-files">${a.files.map(([f, type]) => `<div>${esc(f)} (${esc(type)})</div>`).join('')}</div>` : '') +
+            (links ? `<p>${links}</p>` : '') +
+            (self ? '<p class="tw-app-dim">tw-web updates itself: the pill under the logo.</p>' :
+                (a.installed ? '' : act('-I', 'Install')) +
+                (a.status === 'update' ? act('-u', 'Update') : '') +
+                (a.installed ? act('-r', 'Remove') : ''));
+    }
+
+    async function openAppsPanel() {
+        openPanel('Apps');
+        const body = panelBody();
+        const view = body.appendChild(document.createElement('div'));   // gone when another panel opens
+        let d;
+        try { d = await (await fetch('api/apps', { cache: 'no-store' })).json(); }
+        catch (e) { d = { success: false, error: TW.api.networkError(e) }; }
+        if (!view.isConnected) return;
+        body.replaceChildren(view);
+        if (!d.success) { view.innerHTML = `<div class="tw-panel-error">${esc(d.error || 'Failed to load apps')}</div>`; return; }
+        if (!d.usable) {
+            view.innerHTML = _noTwHTML(d);
+            view.querySelector('[data-app-copy]').addEventListener('click', async () => {
+                try { await navigator.clipboard.writeText(TW_INSTALL); showNotification('Copied', 'success'); }
+                catch { showNotification("Couldn't copy: select the line instead", 'error'); }   // no clipboard over plain http
+            });
+            return;
+        }
+        view.innerHTML =
+            (d.registry ? '' : `<div class="tw-app-none">Can't reach the registry: only what's installed is listed.</div>`) +
+            d.apps.map((a, i) => {
+                const [mark, says] = APP_STATUS[a.status] || ['', a.status];
+                return `<button type="button" class="tw-pick-item tw-app-row" data-app="${i}" aria-expanded="false" title="${esc(says)}">` +
+                    `<span class="tw-app-mark ${esc(a.status)}" aria-label="${esc(says)}">${mark}</span>${esc(a.name)}</button>`;
+            }).join('');
+        view.addEventListener('click', e => {
+            // A click in the open box, not on a link or button nor selecting text, closes it like its row
+            const inBox = !e.target.closest('a, button') && e.target.closest('.tw-app-box');
+            if (inBox && String(getSelection())) return;
+            const row = inBox ? inBox.previousElementSibling : e.target.closest('.tw-app-row');
+            if (row) {
+                const wasOpen = row.getAttribute('aria-expanded') === 'true';
+                view.querySelector('.tw-app-box')?.remove();
+                view.querySelectorAll('.tw-app-row').forEach(r => r.setAttribute('aria-expanded', 'false'));
+                if (wasOpen) return;
+                row.setAttribute('aria-expanded', 'true');
+                const box = document.createElement('div');
+                box.className = 'tw-app-box';
+                box.dataset.app = row.dataset.app;
+                box.innerHTML = _appBoxHTML(d.apps[+row.dataset.app]);
+                row.after(box);
+                box.scrollIntoView({ block: 'nearest' });
+                return;
+            }
+            const link = e.target.closest('a');
+            if (link) { closeMenu(); return; }
+            const btn = e.target.closest('[data-app-act]');
+            if (!btn) return;
+            const a = d.apps[+btn.closest('.tw-app-box').dataset.app], flag = btn.dataset.appAct;
+            // tw -r asks nothing before it removes
+            if (flag === '-r' && !confirm(`Remove ${a.name}?\n\ntw -r ${a.name}`)) return;
+            closeMenu();
+            closePanel();       // the list is read again when it's next opened
+            openPty(`${flag} ${a.name}`, { kind: 'tw', autoClose: false });
+        });
     }
 
     // ── Terminal launch ───────────────────────────────────────────────────────
