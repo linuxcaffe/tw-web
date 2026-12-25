@@ -71,8 +71,15 @@ jobs:
       fail-fast: false
       matrix:
         part: [1, 2, 3, 4]
+    env:
+      TZ: America/Toronto       # some checks compare clock times: sunrise in Toronto, a due date in UTC
+      TW_E2E_RECURRENCE: ${{ github.workspace }}/_recurrence-overhaul
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7      # the editor's recurrence checks run with the real hook
+        with:
+          repository: linuxcaffe/tw-recurrence_overhaul-hook
+          path: _recurrence-overhaul
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
