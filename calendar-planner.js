@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const params    = new URLSearchParams(location.search);
     const paramView = params.get('view');
     const paramDate = params.get('date');
-    if (paramView) changeView(paramView);
+    if (paramView && calendar.view.type !== { week: 'timeGridWeek', day: 'timeGridDay', month: 'dayGridMonth' }[paramView]) changeView(paramView);   // again would zoom
     if (paramDate && /^\d{8}$/.test(paramDate)) {
         const y = +paramDate.slice(0, 4), mo = +paramDate.slice(4, 6) - 1, d = +paramDate.slice(6, 8);
         calendar.gotoDate(new Date(y, mo, d));

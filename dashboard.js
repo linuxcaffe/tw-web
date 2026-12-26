@@ -144,7 +144,20 @@
       return out;
     }
 
+    // The day on show: its name opens the Calendar's Day, the month Month, the number Week
+    function dateTitle() {
+      const d = new Date(clock()), day = ymd(d).replace(/-/g, ''), n = d.getDate();
+      if ($('date').dataset.day === day) return;
+      $('date').dataset.day = day;
+      const go = (view, label, ...text) => el('a', { href: `calendar-planner.html?date=${day}&view=${view}`, title: `${label} in the Calendar` }, ...text);
+      const nth = /^en/i.test(navigator.language) ? n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th' : '';
+      $('date').replaceChildren(
+        go('day', 'This day', el('span', { class: 'long' }, fmt(d, { weekday: 'long' })), el('span', { class: 'short' }, fmt(d, { weekday: 'short' }))), ' ',
+        go('month', 'This month', fmt(d, { month: 'short' })), ' ', go('week', 'This week', n + nth), `, ${d.getFullYear()}`);
+    }
+
     function render() {
+      dateTitle();
       const day = past && fmt(dayAt(past.i), { day: 'numeric', month: 'long', year: 'numeric' });
       $('pastbar').hidden = !past; $('pastday').textContent = past ? `Showing the past: ${day}` : '';
       $('dueTitle').textContent = past ? `Overdue and due soon, as of ${day}` : 'Overdue and due in the next 7 days';

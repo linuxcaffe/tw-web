@@ -40,6 +40,17 @@ check(async pg => {
         expect(!(await pg.evaluate(() => window.pwned)) && !(await pg.$('.dash img')), 'task text was parsed as HTML');
         expect(await pg.isHidden('#dash-pastbar'), 'live: no bar about the past');
 
+        // the heading: the date, each part a way into the Calendar
+        const today = await pg.evaluate(() => { const d = new Date(), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`; });
+        const links = await pg.$$eval('#dash-date a', a => a.map(x => x.getAttribute('href')));
+        expect(links.join() === ['day', 'month', 'week'].map(v => `calendar-planner.html?date=${today}&view=${v}`).join(), 'the date: ' + links);
+        expect(/^\w+ ?\w* \w{3,4} \d+(st|nd|rd|th), \d{4}$/.test((await pg.innerText('#dash-date')).trim()), 'reads as a date: ' + await pg.innerText('#dash-date'));
+        for (const [v, type] of [['week', 'timeGridWeek'], ['day', 'timeGridDay'], ['month', 'dayGridMonth']]) {
+            await pg.click(`#dash-date a[href$="view=${v}"]`); await pg.waitForSelector(`.fc-${type}-view`);
+            expect(await pg.evaluate(() => Object.keys(_zoomAt).every(k => _zoomAt[k] === _zoomConf(k).default)), v + ' opened zoomed');
+            await pg.goBack(); await pg.waitForSelector('.trend', { state: 'attached' });
+        }
+
         // a change made elsewhere
         task('add', '--', 'made elsewhere');
         await pg.waitForFunction(() => /made elsewhere/.test(document.querySelector('#dash-recent').textContent), null, { timeout: 10000 });
@@ -50,6 +61,7 @@ check(async pg => {
         expect(await tile(1) === open, 'three days ago: ' + await tile(1));
         await pg.click('#dash-earlier');
         await pg.waitForFunction(n => Number(document.querySelector('#dash-tiles .dash-value')?.textContent) === n, then);
+        expect(!(await pg.$$eval('#dash-date a', a => a.map(x => x.getAttribute('href')))).join().includes(today), 'the heading is the past day');
         expect(/as of/.test(await pg.textContent('#dash-recentTitle')), 'the lists say which day');
         await pg.evaluate(() => scrollTo(0, 1e5));
         const stacked = async () => { await pg.evaluate(() => scrollTo(0, 1e5)); return pg.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), [n, c, p] = ['#tw-nav-bar', '#tw-btn-bar', '#dash-pastbar'].map(r);

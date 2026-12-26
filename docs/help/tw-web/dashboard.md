@@ -14,6 +14,11 @@ The contexts stay in sight as you scroll.
 There are no status buttons, since the page shows every status.
 **Completed in** sets how far back the completions go.
 
+## The date
+
+The heading is today's date, or the past day you're looking at.
+Each part opens the Calendar there: the weekday its day, the month its month, and the number its week.
+
 ## To the List
 
 Click a task's name to go to it in the List.
