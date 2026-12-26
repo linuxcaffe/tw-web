@@ -155,7 +155,7 @@ def rc(app_module, monkeypatch, d, text, local=''):
 def test_without_a_file_every_panel_in_the_usual_order(client, app_module, monkeypatch, tmp_path):
     monkeypatch.setattr(app_module, '_task_dir', lambda: tmp_path)
     d = get(client, '/api/dash/settings')[1]
-    assert d['panels'] == ['tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages']
+    assert d['panels'] == ['nag', 'tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages']
     assert d['own'] == {} and d['problems'] == [] and d['range'] == '90'
 
 
@@ -183,7 +183,7 @@ dashboard.panel.done7.limit  = 5
 
 def test_own_panels_come_after_the_changes_unless_placed(client, app_module, monkeypatch, tmp_path):
     rc(app_module, monkeypatch, tmp_path, 'dashboard.panel.a.filter = +x\n')
-    assert get(client, '/api/dash/settings')[1]['panels'][:5] == ['tiles', 'due', 'recent', 'a', 'time']
+    assert get(client, '/api/dash/settings')[1]['panels'][:6] == ['nag', 'tiles', 'due', 'recent', 'a', 'time']
 
 
 @pytest.mark.parametrize('line,said', [
@@ -207,3 +207,73 @@ def test_a_panels_filter_cant_run_or_set_anything(client, app_module, monkeypatc
     assert set(get(client, '/api/dash/settings')[1]['own']) == {'a', 'b'}
     for f in ('rc.hooks=on', '"open'):
         assert client.get('/api/dash/match', query_string={'rawfilter': f}, headers=LOCAL).status_code == 400
+
+
+# ── the nag: smart-nag's rules, read with its own library (tests/fixtures: a copy, from awesome-taskwarrior) ──
+NAG_RC = """
+nag.popup = on
+condition.late.filter = +PENDING due.before:today -nonag
+condition.late.msg    = task <id> "<description>" is <due.age> overdue, one of {count}!
+condition.late.sort   = due+
+condition.late.type   = nag
+condition.other.filter = +PENDING
+condition.other.msg    = Try <description>
+condition.other.sort   = urgency-
+condition.sane.filter = +PENDING
+condition.sane.type   = check
+"""
+
+
+@pytest.fixture
+def nag(client, app_module, monkeypatch, tmp_path):
+    import shutil
+    from pathlib import Path
+    def setup(rc=NAG_RC, lib=True):
+        for d in ('config', 'scripts'):
+            (tmp_path / d).mkdir(exist_ok=True)
+        (tmp_path / 'config/smart-nag.rc').write_text(rc)
+        if lib:
+            shutil.copy(Path(__file__).parent / 'fixtures/tw_condition_lib.py', tmp_path / 'scripts')
+        (tmp_path / 'rc').write_text(f'data.location={tmp_path}\n')
+        monkeypatch.setattr(app_module, '_task_dir', lambda: tmp_path)
+        for k, v in (('TASKRC', tmp_path / 'rc'), ('TASKDATA', tmp_path)):
+            monkeypatch.setitem(app_module._TW_ENV, k, str(v))
+        u = lambda n: f'{n:08d}-0000-4000-8000-000000000000'
+        task = lambda n, d, **kw: json.dumps({'uuid': u(n), 'description': d, 'status': 'pending', 'entry': '20260101T000000Z', **kw}) + '\n'
+        (tmp_path / 'pending.data').write_text(
+            task(1, 'plain') + task(2, 'late', due='20260201T000000Z') + task(3, 'later <due> "q"', due='20260101T000000Z')
+            + task(4, 'quiet', due='20250101T000000Z', tags=['nonag']) + task(5, 'high', priority='H'))
+        (tmp_path / 'completed.data').write_text('')
+        return get(client, '/api/dash/nag')
+    return setup
+
+
+def test_nags_in_smart_nags_order_each_task_once(nag):
+    status, d = nag()
+    assert status == 200 and d['problems'] == []
+    assert [(int(n['uuid'][:8]), n['rule']) for n in d['nags']][:2] == [(3, 'late'), (2, 'late')], 'the longest overdue first'
+    assert sorted(int(n['uuid'][:8]) for n in d['nags']) == [1, 2, 3, 4, 5]
+    first, other = d['nags'][0], next(n for n in d['nags'] if n['rule'] == 'other')
+    assert first['before'] == '' and first['after'].startswith(' is ') and first['after'].endswith('overdue, one of {count}!') and '<' not in first['after']
+    assert other['before'] == 'Try ' and other['after'] == ''
+
+
+@pytest.mark.parametrize('lib,rc', [(False, NAG_RC), (True, None)])
+def test_no_nag_without_smart_nag(nag, tmp_path, app_module, client, lib, rc):
+    nag(lib=lib)
+    if rc is None:
+        (tmp_path / 'config/smart-nag.rc').unlink()
+    assert get(client, '/api/dash/nag') == (200, {'success': True, 'nags': None, 'problems': []})
+
+
+def test_a_rule_that_doesnt_work_is_named_and_the_others_go_on(nag):
+    status, d = nag('condition.bad.filter = ( +PENDING\ncondition.set.filter = rc.hooks=on\n' + NAG_RC)
+    assert status == 200 and len(d['nags']) == 5
+    assert [p.split(':')[0] for p in d['problems']] == ['bad', 'set']
+
+
+def test_todays_matches_without_the_past(client, app_module, nag, monkeypatch):
+    nag()
+    monkeypatch.setattr(app_module._dash_history, 'matching', lambda *a: pytest.fail('read the past'))
+    d = client.get('/api/dash/match', query_string={'rawfilter': 'due.any:', 'now': '1'}, headers=LOCAL).get_json()
+    assert len(d['uuids']) == 3 and 'versions' not in d

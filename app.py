@@ -3009,11 +3009,28 @@ def dash_settings():
             panel['open'] = True            # /api/dash/match says what's wrong, in the panel
     return jsonify({'success': True, **d})
 
+@app.route('/api/dash/nag')
+def dash_nag():
+    """What smart-nag would nag about, all of it in order (tw_dash.nags); nags: null without smart-nag."""
+    rules = tw_dash.nag_rules(_task_dir())
+    if rules is None:
+        return jsonify({'success': True, 'nags': None, 'problems': []})
+    r = run_task_command(['task', 'rc.context=none', 'rc.json.array=on', '(', 'status:pending', 'or', 'status:waiting', ')', 'export'], readonly=True)
+    if not r['success']:
+        return jsonify({'success': False, 'error': _dash_error(r)}), 500
+
+    def matching(expr):
+        uuids, r = _matching_uuids(_split_limit(_filter_words(expr))[0])
+        if uuids is None:
+            raise ValueError(_dash_error(r))
+        return uuids
+    return jsonify({'success': True, **tw_dash.nags(*rules, json.loads(r['stdout'] or '[]'), matching)})
+
 @app.route('/api/dash/match')
 def dash_match():
     """?context= a name, or ?rawfilter= an expression, which replaces it: the UUIDs that match now, and the
     versions that match on past days (after /api/dash/days). expr is the filter, for links to the List.
-    Status isn't part of it: the page shows them all."""
+    Status isn't part of it: the page shows them all. &now=1: only the UUIDs, soon; past days take a phone seconds."""
     raw = request.args.get('rawfilter', '').strip()
     try:
         terms = _split_limit(_filter_words(raw) if raw else _context_words(request.args))[0]
@@ -3024,11 +3041,13 @@ def dash_match():
     uuids, r = _matching_uuids(terms)
     if uuids is None:
         return jsonify({'success': False, 'error': _dash_error(r)}), 400
+    expr = raw or _get_context_filters().get(request.args.get('context', '').strip(), '')
+    if request.args.get('now') == '1':
+        return jsonify({'success': True, 'expr': expr, 'uuids': sorted(uuids)})
     try:
         versions = _dash_history.matching(terms, _dash_run)
     except ValueError as e:
         return jsonify({'success': False, 'error': str(e)}), 400
-    expr = raw or _get_context_filters().get(request.args.get('context', '').strip(), '')
     return jsonify({'success': True, 'expr': expr, 'uuids': sorted(uuids), 'versions': versions})
 
 def _dash_run(words, folder):

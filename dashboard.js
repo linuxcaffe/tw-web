@@ -13,9 +13,9 @@
     let all = [], live = [], seen = null, fresh = new Set();
     let days = [], versions = {}, past = null;                          // past: the recorded day on show, or null for now
     const clock = () => past ? past.clock : Date.now();
-    let match = { expr: '', uuids: null, versions: null };   // the context or command-bar filter; null: everything
+    let match = { expr: '', uuids: null };   // the context or command-bar filter; null: everything
     const isOpen = (t, now) => (t.status === 'pending' || t.status === 'waiting') && !(when(t.wait) > now);
-    const passes = t => (!match.uuids || (t.v === undefined ? match.uuids.has(t.uuid) : match.versions.has(t.v)))
+    const passes = t => (t.v === undefined ? !match.uuids || match.uuids.has(t.uuid) : !versionsPass || versionsPass.has(t.v))
       && TW.filter.matchesNav(t, twNav.getState());
 
     // The List, showing what this page counts: the context or command-bar filter goes along in the link, the other
@@ -215,7 +215,7 @@
           el('td', { class: 'nowrap' }, verb(t)), el('td', {}, nameOf(t), t.project ? el('div', { class: 'dash-sub' }, t.project) : ''),
           el('td', { class: 'num' }, ago(when(t.modified)))))));
       fresh = new Set();
-      ownPanels();
+      ownPanels(); nag();
     }
 
     // ── your own panels, from dashboard.rc: a title and a filter ──
@@ -226,7 +226,7 @@
       const heading = (n) => box.querySelector('h2').replaceChildren(past || m?.error ? title : el('a', { href: listUrl(`( ${filter} )` + (open ? ' ' + OPEN : '')), title: 'Show in the List' }, title),
         n === undefined ? '' : el('span', { class: 'dash-sub' }, n.toLocaleString()));
       const body = box.lastElementChild;
-      if (!m || m.error) { heading(); return body.replaceChildren(el('p', { class: 'dash-empty' }, m ? `This panel's filter doesn't work: ${m.error}` : 'Loading…')); }
+      if (!m || m.error || (past && !m.versions)) { heading(); return body.replaceChildren(el('p', { class: 'dash-empty' }, m?.error ? `This panel's filter doesn't work: ${m.error}` : 'Loading…')); }
       const at = t => when(t.due) ?? Infinity;
       const list = all.filter(t => (t.v === undefined ? m.uuids.has(t.uuid) : m.versions.has(t.v)) && passes(t) && (!open || isOpen(t, now)))
         .sort((a, b) => (when(b.end) || 0) - (when(a.end) || 0) || (at(a) === at(b) ? 0 : at(a) - at(b)) || (when(b.entry) || 0) - (when(a.entry) || 0));
@@ -255,13 +255,13 @@
       grid.querySelectorAll(':scope > [data-part]').forEach(p => p.classList.toggle('dash-off', !usual.includes(p.dataset.part)));
       placeSaved();
     }
-    async function judgeOwn() {
+    async function judgeOwn(now) {                        // now: '&now=1', or '' for the past days too
       const mine = rc;
       await Promise.all(Object.entries(rc.own).map(async ([name, p]) => {
         let m;
-        try { const d = await get('api/dash/match?' + new URLSearchParams({ rawfilter: p.filter })); m = { uuids: new Set(d.uuids || []), versions: new Set(d.versions || []) }; }
+        try { const d = await get('api/dash/match?' + new URLSearchParams({ rawfilter: p.filter }) + now); m = { uuids: new Set(d.uuids), versions: d.versions ? new Set(d.versions) : own[name]?.versions }; }
         catch (e) { m = { error: e.message }; }
-        if (rc === mine) { own[name] = m; ownPanel(name); }
+        if (rc === mine) { own[name] = m; if (!past) ownPanel(name); }
       }));
     }
 
@@ -274,31 +274,67 @@
     // A task's name opens it in the List, finished ones too
     const nameOf = t => el('a', { href: './?rawfilter=' + encodeURIComponent('uuid:' + t.uuid) }, t.description);
 
+    // Two stages: today at once, then the past days, which a phone takes seconds over. The next change needn't wait
+    // for those: an answer about the past counts only if nothing newer was asked (turn).
+    let turn = 0, pastDays = Promise.resolve();
     async function load() {
+      const mine = ++turn;
       await settings();
       const d = await get('api/dash'), next = new Map(d.tasks.map(t => [t.uuid, t.modified]));
       if (seen) fresh = new Set([...next].filter(([u, m]) => seen.get(u) !== m).map(([u]) => u));
       seen = next; live = d.tasks; if (!past) all = live;
       $('note').hidden = !d.unread;
-      $('note').textContent = `${plural(d.unread, 'line')} in your task files ${d.unread === 1 ? "can't" : "can't"} be read, so the numbers here leave ${d.unread === 1 ? 'it' : 'them'} out.`;
-      if (asked === null && !/context|rawfilter/.test(twNav.stateToParams())) render();   // no filter to judge: no need to wait
-      ({ days, versions } = await get('api/dash/days')); $('time').hidden = !days.length;
-      for (const v in versions) versions[v].v = Number(v);
-      kept.clear();                          // the versions' numbers are this answer's
-      await Promise.all([judge(), judgeOwn()]);
-      if (past) await go(past.i);
+      $('note').textContent = `${plural(d.unread, 'line')} in your task files can't be read, so the numbers here leave ${d.unread === 1 ? 'it' : 'them'} out.`;
+      const p = new URLSearchParams(twNav.stateToParams()); p.delete('status');
+      const filter = p.toString();
+      if (filter === asked && !past) render();           // the tasks changed, the filter didn't: no need to wait
+      waiting(true);
+      await Promise.all([judge(filter), judgeOwn('&now=1'), nags().catch(lost)]);
+      pastDays = pastDays.then(() => mine === turn && thePast(filter, mine)).catch(lost);
     }
+    const waiting = on => { $('time').classList.toggle('busy', on); if (on && past) $('pastday').textContent = 'Showing the past: working it out…'; };
 
     // What the context or the command bar's filter matches. Asked again when it, or the tasks, change
-    let asked = null;
-    async function judge() {
-      const p = new URLSearchParams(twNav.stateToParams()); p.delete('status');
-      asked = p.toString();
+    let asked = null, versionsPass = null;                // versionsPass: the versions of past days it matches; null: all
+    async function judge(filter) {
       try {
-        const m = asked ? await get('api/dash/match?' + asked) : { expr: '', uuids: null, versions: null };
-        match = { expr: m.expr, uuids: m.uuids && new Set(m.uuids), versions: m.versions && new Set(m.versions) };
-      } catch (e) { match = { expr: '', uuids: new Set(), versions: new Set() }; render(); timeline(); throw e; }
-      render(); timeline();
+        const m = filter ? await get('api/dash/match?now=1&' + filter) : { expr: '', uuids: null };
+        match = { expr: m.expr, uuids: m.uuids && new Set(m.uuids) };
+      } catch (e) { match = { expr: '', uuids: new Set() }; asked = filter; render(); throw e; }
+      asked = filter;
+      if (!past) render();
+    }
+    async function thePast(filter, mine) {
+      const d = await get('api/dash/days');
+      const m = filter ? await get('api/dash/match?' + filter) : { versions: null };
+      if (mine !== turn) return;
+      ({ days, versions } = d); $('time').hidden = !days.length;
+      for (const v in versions) versions[v].v = Number(v);
+      versionsPass = m.versions && new Set(m.versions);
+      kept.clear();                          // the versions' numbers are this answer's
+      await judgeOwn('');
+      if (mine !== turn) return;
+      waiting(false);
+      if (past) await go(past.i); else { render(); timeline(); }
+    }
+
+    // ── the nag: smart-nag's rules, the first task that the filters pass. Today's only: "due today" means today ──
+    let nagList = null, nagProblems = [], nagAt = 0, nagKey = '';
+    async function nags() { ({ nags: nagList, problems: nagProblems } = await get('api/dash/nag')); nag(); }
+    function nag() {
+      $('nag').hidden = !nagList || !!past;
+      if ($('nag').hidden) return;
+      const by = new Map(live.map(t => [t.uuid, t])), list = nagList.filter(n => by.has(n.uuid) && passes(by.get(n.uuid)));
+      const key = list.map(n => n.uuid).join();
+      if (key !== nagKey) { nagKey = key; nagAt = 0; }    // another filter, or a change: from the top
+      const n = list[nagAt], late = n && when(by.get(n.uuid).due) < Date.now() && by.get(n.uuid).due;
+      const count = s => s.replaceAll('{count}', list.filter(x => x.rule === n.rule).length);
+      const more = el('button', { type: 'button', title: 'The next most pressing', 'aria-label': 'The next most pressing' }, '›');
+      more.onclick = () => { nagAt = (nagAt + 1) % list.length; nag(); $('nagline').querySelector('button').focus(); };
+      $('nagline').replaceChildren(...(n ? [el('span', { class: late ? 'critical' : 'warning', 'aria-hidden': 'true' }, late ? '▲' : '●'),
+        el('span', { class: 'rest' }, count(n.before).trim()), nameOf(by.get(n.uuid)), el('span', { class: 'rest' }, count(n.after).trim())]
+        : [el('span', { class: 'dash-sub' }, 'Nothing to nag about here.')]),
+        ...(nagProblems.length ? [el('span', { class: 'dash-sub problem' }, `smart-nag.rc: ${nagProblems.join('; ')}`)] : []), ...(list.length > 1 ? [more] : []));
     }
 
     // ── the time machine ──

@@ -1,7 +1,7 @@
 // Menu → Dashboard: the totals agree with task's, a change elsewhere shows by itself, a past day (git's record of the
 // data files) shows as it was and says so, the nav bar's filters
 // apply, totals and bars open the List at the same tasks, the panels can be put in another order, and dashboard.rc
-// chooses them and adds your own.
+// chooses them and adds your own; smart-nag's pick follows the filters.
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const { check, expect, task, B } = require('./lib.cjs');
@@ -101,18 +101,18 @@ check(async pg => {
 
         // arrange: overdue comes right after the totals; a move is kept; the usual order comes back
         const order = () => pg.$$eval('[data-part]', p => p.map(x => x.dataset.part).join());
-        const usual = 'tiles,due,recent,time,done,projects,ages';
+        const usual = 'nag,tiles,due,recent,time,done,projects,ages';
         expect(await order() === usual, 'order: ' + await order());
         await pg.click('#dash-arrange');
         await pg.click('[data-part=ages] .dash-handle button >> nth=0');
-        expect(await order() === 'tiles,due,recent,time,done,ages,projects', 'moved: ' + await order());
+        expect(await order() === 'nag,tiles,due,recent,time,done,ages,projects', 'moved: ' + await order());
         const from = await (await pg.$('[data-part=projects] .dash-handle span:nth-child(2)')).boundingBox(), to = await (await pg.$('[data-part=ages] .dash-handle')).boundingBox();
         await pg.mouse.move(from.x + 5, from.y + 5); await pg.mouse.down(); await pg.mouse.move(to.x + 60, to.y + 8, { steps: 12 }); await pg.mouse.move(to.x + 20, to.y + 5, { steps: 5 }); await pg.waitForTimeout(250); await pg.mouse.up();
         await pg.waitForTimeout(250);
         expect(await order() === usual, 'dragged back: ' + await order());
         await pg.click('[data-part=due] .dash-handle button >> nth=1');
         await pg.reload(); await shows(open + 1);
-        expect(await order() === 'tiles,recent,due,time,done,projects,ages', 'kept: ' + await order());
+        expect(await order() === 'nag,tiles,recent,due,time,done,projects,ages', 'kept: ' + await order());
         await pg.click('#dash-arrange'); await pg.click('#dash-reset'); await pg.click('#dash-arrange');
         expect(await order() === usual && !(await pg.$('.dash-handle')), 'the usual order');
 
@@ -143,7 +143,33 @@ dashboard.panel.bad.filter = project:x and (
         await pg.click('#dash-today'); await own('mine', 'Mine</b>2');
         fs.rmSync(path.join(data, 'config/dashboard.rc'));
         await pg.reload(); await shows(open + 1); await pg.waitForSelector('.trend');
-        expect(await visible() === usual, 'without the file, as before: ' + await visible());
+        expect(await visible() === usual.replace('nag,', ''), 'without the file, as before: ' + await visible());
+
+        // the nag: smart-nag's first pick among what the filters leave, › the next; not on past days; none without smart-nag
+        expect(await pg.isHidden('#dash-nag'), 'no nag without smart-nag');
+        fs.mkdirSync(path.join(data, 'scripts'), { recursive: true });
+        fs.copyFileSync(path.join(__dirname, '../fixtures/tw_condition_lib.py'), path.join(data, 'scripts/tw_condition_lib.py'));
+        fs.writeFileSync(path.join(data, 'config/smart-nag.rc'), `condition.late.filter = +PENDING due.before:today
+condition.late.msg = task <id> "<description>" is <due.age> overdue!
+condition.late.sort = due+
+condition.any.filter = +PENDING
+condition.any.msg = task <id> "<description>" is one of {count}
+condition.any.sort = urgency-
+`);
+        await pg.reload(); await pg.waitForSelector('#dash-nag', { state: 'visible' });
+        const line = async () => (await pg.innerText('#dash-nagline')).replace(/\s+/g, ' ');
+        const nags = re => pg.waitForFunction(re => new RegExp(re).test(document.querySelector('#dash-nagline').innerText.replace(/\s+/g, ' ')), re, { timeout: 8000 });
+        const top = await line(); expect(/ is \d+\w+ overdue! ›$/.test(top), 'the nag: ' + top);
+        await pg.click('#dash-nagline button'); expect(await line() !== top, 'the next one: ' + await line());
+        await pg.fill('#tw-filter-input', 'elsewhere'); await nags('^● made elsewhere is one of 1$');
+        await pg.fill('#tw-filter-input', 'no such task'); await nags('^Nothing to nag about');
+        await pg.fill('#tw-filter-input', ''); await nags('overdue!');
+        expect(await line() === top, 'a new filter starts at the top: ' + await line());
+        await pg.evaluate(() => twNav.setRawFilter('project:dash')); await nags('<img src=x onerror=window.pwned=1> is 1d overdue!$');
+        expect(!(await pg.evaluate(() => window.pwned)), 'task text was parsed as HTML');
+        await pg.evaluate(() => twNav.clearRawFilter()); await shows(open + 1);
+        await pg.waitForSelector('#dash-time:not(.busy)'); await pg.click('#dash-earlier'); await pg.waitForSelector('#dash-nag', { state: 'hidden' });
+        await pg.click('#dash-today2'); await pg.waitForSelector('#dash-nag', { state: 'visible' });
 
         // phone width: nothing wider than the page
         await pg.setViewportSize({ width: 358, height: 760 });
@@ -157,6 +183,6 @@ dashboard.panel.bad.filter = project:x and (
         expect(!errors.length, 'page errors: ' + errors);
     } finally {
         fs.rmSync(repo, { recursive: true, force: true });
-        fs.rmSync(path.join(data, 'config/dashboard.rc'), { force: true });
+        for (const f of ['config/dashboard.rc', 'config/smart-nag.rc', 'scripts/tw_condition_lib.py']) fs.rmSync(path.join(data, f), { force: true });
     }
 });

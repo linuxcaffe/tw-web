@@ -7,6 +7,7 @@ A *version* is a task as one line of the files had it; most days share most of t
 versions). So a filter is judged for every past day at once: `task` runs it over a throwaway folder that holds each
 version, marked with its number (matching()).
 """
+import importlib.util
 import json
 import re
 import tempfile
@@ -17,7 +18,7 @@ import tw_tasks
 
 FIELDS = ('uuid', 'description', 'status', 'project', 'priority', 'tags', 'entry', 'modified', 'end', 'due', 'wait', 'start')
 MARK = 'dashversion'
-PANELS = ('tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages')     # dashboard.html's own, in the usual order
+PANELS = ('nag', 'tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages')     # dashboard.html's own, in the usual order
 RANGES = ('30', '90', '365', 'all')
 
 
@@ -74,6 +75,41 @@ def settings(task_dir):
     after = PANELS.index('recent') + 1
     out['panels'] = asked or [*PANELS[:after], *own, *PANELS[after:]]
     return out
+
+
+def nag_rules(task_dir):
+    """(smart-nag's own library, its conditions in order), or None without smart-nag: the rules, order and wording
+    are smart-nag.rc's, and tw_condition_lib.py is what smart-nag itself reads them with."""
+    lib, rc = Path(task_dir) / 'scripts/tw_condition_lib.py', Path(task_dir) / 'config/smart-nag.rc'
+    if not (lib.is_file() and rc.is_file()):
+        return None
+    spec = importlib.util.spec_from_file_location('tw_condition_lib', lib)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module, [c for c in module.load_rc(rc, app_prefix='nag')[1]
+                    if c.get('type', 'nag') == 'nag' and c.get('filter', '').strip()]
+
+
+def nags(lib, conditions, tasks, matching):
+    """Every nag there could be, the most pressing first, each task once: the page shows the first that its
+    filters pass. matching(filter): the UUIDs, or ValueError. The message comes in two halves, around the
+    description, which the page puts in as a link; {count} is left for it too, as it depends on the filters."""
+    out, seen, problems = [], set(), []
+    for c in conditions:
+        try:
+            uuids = matching(c['filter'])
+        except ValueError as e:
+            problems.append(f"{c['name']}: {e}")
+            continue
+        # The line is about one task, by name: no need for "task <id>" and quotes there
+        msg = re.sub(r'^task <id> ', '', c.get('msg', '')).replace('"<description>"', '<description>')
+        before, _, after = msg.partition('<description>')
+        for t in lib.sort_tasks([t for t in tasks if t['uuid'] in uuids], c.get('sort', '')):
+            if t['uuid'] not in seen:
+                seen.add(t['uuid'])
+                out.append({'uuid': t['uuid'], 'rule': c['name'], **{k: lib.compute_action(half, t, count='{count}')
+                                                                    for k, half in (('before', before), ('after', after))}})
+    return {'nags': out, 'problems': problems}
 
 
 class History:

@@ -19,6 +19,13 @@ There are no status buttons, since the page shows every status.
 The heading is today's date, or the past day you're looking at.
 Each part opens the Calendar there: the weekday its day, the month its month, and the number its week.
 
+## The nag
+
+With [smart-nag](https://github.com/linuxcaffe/tw-smart-nag-hook) installed (Menu → Apps), one line under the date names the task that most needs you, by the rules, order and wording in `~/.task/config/smart-nag.rc`.
+It picks from what the nav bar's filters leave, so each context has its own.
+Click the name to open the task in the List, or `›` for the next most pressing; that changes nothing, and a new filter starts from the top again.
+It's always about today, so it isn't shown on a past day.
+
 ## To the List
 
 Click a task's name to go to it in the List.
@@ -36,7 +43,7 @@ Each device keeps its own order, so a phone and a laptop can differ.
 Without the file you get every built-in panel.
 
 ```
-dashboard.panels = tiles, due, bills, recent, time, done
+dashboard.panels = nag, tiles, due, bills, recent, time, done
 dashboard.range  = 30
 
 dashboard.panel.bills.title  = Bills
@@ -44,7 +51,7 @@ dashboard.panel.bills.filter = project:exp or +bill
 dashboard.panel.bills.limit  = 5
 ```
 
-- `dashboard.panels` is the usual order, and leaves out any panel it doesn't name. Built in: `tiles`, `due`, `recent`, `time`, `done`, `projects`, `ages`. Without this line, yours come after the latest changes.
+- `dashboard.panels` is the usual order, and leaves out any panel it doesn't name. Built in: `nag`, `tiles`, `due`, `recent`, `time`, `done`, `projects`, `ages`. Without this line, yours come after the latest changes.
 - A filter means open tasks, soonest due first, unless it names a status, such as `status:completed end.after:now-7d`: then the latest finished come first.
 - `limit` is how many tasks to list, 10 if you don't say. The number beside the title counts them all, and the title opens the List.
 - `dashboard.range` is what **Completed in** starts with: `30`, `90`, `365` or `all`.

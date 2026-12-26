@@ -59,6 +59,16 @@
         .arranging .sortable-ghost { opacity: .4; }
         .dash-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
         .dash-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+        #dash-nag { padding: 8px 8px 8px 16px; }
+        .dash-nagline { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+        .dash-nagline > * { flex: none; }
+        .dash-nagline a { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; font-weight: 600; text-decoration: none; }
+        .dash-nagline a:hover { color: var(--accent); text-decoration: underline; }
+        .dash-nagline .rest { white-space: nowrap; }
+        .dash-nagline .rest:empty { display: none; }
+        .dash-nagline .problem { flex: 1; min-width: 0; }
+        .dash-nagline button { margin-left: auto; padding: 4px 12px; }
+        #dash-time.busy #dash-timeline { opacity: .45; }
         .dash-value { font-size: 30px; font-weight: 600; line-height: 1.2; }
         .dash-hero .dash-value { font-size: 48px; line-height: 1; }
         .dash-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -110,6 +120,7 @@
     <div id="dash-note" role="status" hidden></div>
     <div id="dash-rcnote" role="status" hidden></div>
     <div class="dash-grid" id="dash-grid">
+      <section class="dash-card dash-wide" data-part="nag" data-name="Nag" id="dash-nag" hidden><div class="dash-nagline" id="dash-nagline" role="status"></div></section>
       <section class="dash-wide" data-part="tiles" data-name="Totals"><div class="dash-tiles" id="dash-tiles"></div></section>
       <section class="dash-card" data-part="due" data-name="Overdue and due soon"><h2 id="dash-dueTitle"></h2><div id="dash-due"></div></section>
       <section class="dash-card" data-part="recent" data-name="Latest changes"><h2 id="dash-recentTitle"></h2><div id="dash-recent"></div></section>
