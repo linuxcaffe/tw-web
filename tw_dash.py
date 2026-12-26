@@ -63,8 +63,8 @@ class History:
             return None if ids is None else [{**shown(self.versions[v]), 'v': v} for v in ids]
 
     def matching(self, terms, run):
-        """The versions that match a filter. run(terms, folder): `task <terms> export` on that data folder, its
-        parsed answer. Dates in a filter (due:today) mean today's, whichever day is on show."""
+        """The versions that match a filter. run(terms, folder): the marks of the tasks
+        in that data folder that match. Dates in a filter (due:today) mean today's, whichever day is on show."""
         with self.lock:
             versions, key = list(self.versions), (tuple(terms), len(self.versions))
             if key in self.answers:
@@ -78,7 +78,7 @@ class History:
                                            ensure_ascii=False, separators=(',', ':')) + '\n')
             for name in ('completed.data', 'undo.data', 'backlog.data'):
                 (Path(d) / name).touch()
-            out = sorted({int(t[MARK][1:]) for t in run(terms, d) if MARK in t})
+            out = sorted({int(mark[1:]) for mark in run(terms, d)})
         with self.lock:
             if len(self.answers) > 30:
                 self.answers.clear()

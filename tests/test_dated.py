@@ -23,7 +23,8 @@ def work_context(app_module, monkeypatch):
 
 def test_pending_takes_waiting_too(client, captured, work_context):
     client.get('/api/tasks/dated?status=pending&context=work')
-    assert captured[-1] == BASE + ['(', CTX, ')', '(', 'status:pending', 'or', 'status:waiting', ')'] + DATED
+    assert captured[-1] == BASE + ['(', 'status:pending', 'or', 'status:waiting', ')'] + DATED
+    assert captured[-2][-4:] == ['_uuids', '(', CTX, ')']
 
 
 def test_default_status_is_pending_with_waiting(client, captured):
@@ -44,8 +45,8 @@ def test_other_statuses_unchanged(client, captured, status, terms):
 
 def test_raw_filter_takes_the_status(client, captured):
     client.get('/api/tasks/dated?status=pending&rawfilter=project:work%20or%20%2Bx')
-    assert captured[-1] == BASE + ['(', 'project:work', 'or', '+x', ')',
-                                   '(', 'status:pending', 'or', 'status:waiting', ')'] + DATED
+    assert captured[-1] == BASE + ['(', 'status:pending', 'or', 'status:waiting', ')'] + DATED
+    assert captured[-2][-6:] == ['_uuids', '(', 'project:work', 'or', '+x', ')']
 
 
 def test_unparseable_raw_filter_is_refused(client, captured):

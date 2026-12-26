@@ -996,14 +996,13 @@ def get_dated_tasks():
     each at its one effective date (TW.edate; tw:docs/tw-web-edate-plan.md). Under Pending, waiting
     tasks too: there they're what's coming up, not hidden (djp 2026-11-23)."""
     try:
-        args = (['task'] + _task_filter_args(request.args, pending_with_waiting=True) +
-                ['(', 'scheduled.any:', 'or', 'due.any:', 'or', 'wait.any:', 'or', 'until.any:', ')', 'export'])
+        words, args = _task_filter_args(request.args, pending_with_waiting=True)
     except ValueError as e:
         return jsonify({'success': False, 'error': f'Invalid filter: {e}'}), 400
-    result = run_task_command(args, readonly=True)
+    result, keep = _filtered_export(words, args + ['(', 'scheduled.any:', 'or', 'due.any:', 'or', 'wait.any:', 'or', 'until.any:', ')'])
     if result['success']:
         try:
-            return jsonify({'success': True, 'data': json.loads(result['stdout'])})
+            return jsonify({'success': True, 'data': keep(json.loads(result['stdout']))})
         except json.JSONDecodeError as e:
             return jsonify({'success': False, 'error': f'JSON decode error: {str(e)}'}), 500
     return jsonify({'success': False, 'error': _task_error('Failed to retrieve dated tasks', result),
@@ -1023,31 +1022,66 @@ def _task_error(message, result):
     return f'{message}: {lines[-1]}' if lines else message
 
 
+_RC_WORD_RE = re.compile(r'rc[.:=]')
+
+
+def _filter_words(expr):
+    """A filter someone wrote, as argv. Raises ValueError if it can't be split, or would change task's settings.
+
+    These words must only ever follow a command, one that takes nothing but a filter (_matching_uuids, _dash_run).
+    task's command is the first word that can be one, wherever it stands, so before `export`, `execute …` in a
+    filter ran a shell command: from any web page, as these are GETs (2026-12-26). After the command, `execute` or
+    `done` is a word to look for. `export` itself won't do: it reads what follows it as a report's name."""
+    words = shlex.split(expr)
+    bad = next((w for w in words if _RC_WORD_RE.match(w)), None)
+    if bad:
+        raise ValueError(f'a filter can\'t change settings: {bad}')
+    return words
+
+
+def _matching_uuids(words):
+    """(The UUIDs of the tasks that match a filter, whatever their status, or None if it failed; task's result)."""
+    r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing', '_uuids', '('] + words + [')'], readonly=True)
+    if not r['success'] and _stderr_lines(r):
+        return None, r
+    return set(r['stdout'].split()), r
+
+
+def _filtered_export(words, args):
+    """`task <args> export`, args being tw-web's own terms, and a function that keeps the tasks `words` matches."""
+    uuids = None
+    if words:
+        uuids, r = _matching_uuids(words)
+        if uuids is None:
+            return r, None
+    return (run_task_command(['task'] + args + ['export'], readonly=True),
+            lambda tasks: tasks if uuids is None else [t for t in tasks if t['uuid'] in uuids])
+
+
 def _task_filter_args(params, pending_with_waiting=False):
-    """Filter argv for a task-list read (/api/tasks, /api/tasks/dated), before the route's own terms.
+    """(the words of the filter, tw-web's own terms) for a task-list read (/api/tasks, /api/tasks/dated), for
+    _filtered_export: the words never go before `export` (_filter_words).
 
     rawfilter= is a whole TW expression: it replaces context, and goes with status= (ids, OR'd) unless it
     names a status itself or the tasks by uuid (_names_status; dev task 145). Otherwise context= (a
     context name) and status=, AND'd. Every read says rc.context=none: in 2.6.2 `export`
     ignores the active context but reports apply it, and tw-web takes context only from the nav bar.
     Expressions are split like a shell would (shlex), so a context or raw filter with quotes and
-    `or` reaches task as separate terms, and each is parenthesised so its `or` can't swallow the
-    route's own terms. Raises ValueError for a raw filter that can't be split.
+    `or` reaches task as separate terms. Raises ValueError for a raw filter that can't be used.
     """
     raw = params.get('rawfilter', '').strip()
     args = ['rc.context=none']
     if raw:
-        terms = shlex.split(raw)
-        args += ['('] + terms + [')']
-        if _names_status(terms):
-            return args
+        words = _filter_words(raw)
+        if _names_status(words):
+            return words, args
     else:
-        args += _context_args(params)
+        words = _context_words(params)
     statuses = [s.strip() for s in params.get('status', 'pending').split(',') if s.strip()]
     # pending_with_waiting: the Agenda and Calendar show waiting tasks under Pending (/dated)
     if pending_with_waiting and 'pending' in statuses and 'waiting' not in statuses:
         statuses.append('waiting')
-    return args + _build_task_filter(statuses)
+    return words, args + _build_task_filter(statuses)
 
 
 # A filter term that says which status, or which tasks: status:x, status.not:x, +/-PENDING, uuid:…
@@ -1058,18 +1092,17 @@ def _names_status(terms):
     return any(_STATUS_TERM_RE.match(t) for t in terms)
 
 
-def _context_args(params):
-    """( the nav bar context's filter ), or nothing."""
-    args = []
+def _context_words(params):
+    """The nav bar context's filter, or nothing."""
     context = params.get('context', '').strip()
     expr = _get_context_filters().get(context) if context else None
-    if expr:
-        try:
-            terms = shlex.split(expr)
-        except ValueError:
-            terms = [expr]
-        args += ['('] + terms + [')']
-    return args
+    if not expr:
+        return []
+    try:
+        shlex.split(expr)
+    except ValueError:
+        return [expr]
+    return _filter_words(expr)
 
 
 # A tag name 2.6.2 reads as a `+tag`/`-tag` term. It takes others ($-13, a-b, 1x, a:b …) for
@@ -1122,15 +1155,15 @@ def get_tasks():
     rawfilter: a whole TW filter expression: replaces context; status too when it names one (_task_filter_args).
     """
     try:
-        args = ['task'] + _task_filter_args(request.args) + ['export']
+        words, args = _task_filter_args(request.args)
     except ValueError as e:
         return jsonify({'success': False, 'error': f'Invalid filter: {e}'}), 400
 
-    result = run_task_command(args, readonly=True)
+    result, keep = _filtered_export(words, args)
 
     if result['success']:
         try:
-            tasks = json.loads(result['stdout'])
+            tasks = keep(json.loads(result['stdout']))
             warnings = [l for l in result['stderr'].splitlines() if l.strip()]
             if request.args.get('sort') == 'end':   # the Kanban Done lane: newest first
                 tasks.sort(key=lambda x: x.get('end', ''), reverse=True)
@@ -2905,7 +2938,7 @@ def task_history():
     if not gittw or not (td / '.git').exists():
         return _history_error('History comes from gittw, which isn\'t set up here: tw -I gittw', 503)
     try:
-        words = shlex.split(request.args.get('filter', ''))
+        words = _filter_words(request.args.get('filter', ''))
     except ValueError as e:
         return _history_error(f'Invalid filter: {e}', 400)
     n = max(1, min(request.args.get('n', HISTORY_N, type=int), HISTORY_MAX))
@@ -2961,27 +2994,32 @@ def dash_match():
     Status isn't part of it: the page shows them all."""
     raw = request.args.get('rawfilter', '').strip()
     try:
-        terms = ['('] + shlex.split(raw) + [')'] if raw else _context_args(request.args)
+        terms = _filter_words(raw) if raw else _context_words(request.args)
     except ValueError as e:
         return jsonify({'success': False, 'error': f'Invalid filter: {e}'}), 400
     if not terms:
         return jsonify({'success': True, 'expr': '', 'uuids': None, 'versions': None})
-    r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing'] + terms + ['_uuids'], readonly=True)
-    if not r['success'] and r['stderr'].strip():
+    uuids, r = _matching_uuids(terms)
+    if uuids is None:
         return jsonify({'success': False, 'error': _dash_error(r)}), 400
-
-    def run(terms, folder):
-        r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing', 'rc.gc=off', 'rc.json.array=on'] +
-                             terms + ['export'], readonly=True, extra_env={'TASKDATA': folder})
-        if not r['success']:
-            raise ValueError(_dash_error(r))
-        return json.loads(r['stdout'] or '[]')
     try:
-        versions = _dash_history.matching(terms, run)
+        versions = _dash_history.matching(terms, _dash_run)
     except ValueError as e:
         return jsonify({'success': False, 'error': str(e)}), 400
     expr = raw or _get_context_filters().get(request.args.get('context', '').strip(), '')
-    return jsonify({'success': True, 'expr': expr, 'uuids': r['stdout'].split(), 'versions': versions})
+    return jsonify({'success': True, 'expr': expr, 'uuids': sorted(uuids), 'versions': versions})
+
+def _dash_run(words, folder):
+    """The marks of the tasks in a data folder that match. A report made up for this comes first, so that nothing
+    in the filter can be the command (_filter_words)."""
+    mark, report = tw_dash.MARK, 'rc.report.dashmatch.'
+    r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing', 'rc.gc=off', f'rc.uda.{mark}.type=string',
+                          f'{report}description=x', f'{report}columns={mark}', f'{report}labels={mark}',
+                          f'{report}sort={mark}+', 'dashmatch', '('] + words + [')'],
+                         readonly=True, extra_env={'TASKDATA': folder})
+    if not r['success'] and _stderr_lines(r):
+        raise ValueError(_dash_error(r))
+    return r['stdout'].split()
 
 def _dash_error(r):
     """What task said, without its lines about overrides."""

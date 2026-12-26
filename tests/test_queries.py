@@ -10,6 +10,7 @@ import pytest
 
 CTX = 'project:work'
 BASE = ['task', 'rc.context=none']
+MATCH = BASE + ['rc.verbose=nothing', '_uuids']         # the filter's words come after a command, always
 
 
 @pytest.fixture
@@ -22,16 +23,15 @@ def work_context(app_module, monkeypatch):
 ])
 def test_status_and_context(client, captured, work_context, url, tail):
     client.get(url + '?status=pending&context=work')
-    assert captured[-1] == BASE + ['(', CTX, ')', 'status:pending'] + tail
+    assert captured == [MATCH + ['(', CTX, ')'], BASE + ['status:pending'] + tail]
 
 
 @pytest.mark.parametrize('url,tail', [
     ('/api/tasks',         ['export']),
 ])
 def test_raw_filter_is_one_parenthesised_term(client, captured, url, tail):
-    # Wrapped, so `a or b` can't swallow the route's own terms ('and' binds tighter than 'or').
     client.get(url + '?status=completed&context=work&rawfilter=project:work%20or%20%2Bx')
-    assert captured[-1] == BASE + ['(', 'project:work', 'or', '+x', ')', 'status:completed'] + tail
+    assert captured == [MATCH + ['(', 'project:work', 'or', '+x', ')'], BASE + ['status:completed'] + tail]
 
 
 # dev task 145: the command bar's filter goes with the status buttons (it replaced them, so every filter had
@@ -52,7 +52,7 @@ def test_raw_filter_takes_the_status_buttons_unless_it_names_one(client, capture
     client.get('/api/tasks?status=completed,deleted&rawfilter=' + quote(raw))
     status = ['(', 'status:completed', 'or', 'status:deleted', ')']
     import shlex
-    assert captured[-1] == BASE + ['('] + shlex.split(raw) + [')'] + (status if status_kept else []) + ['export']
+    assert captured == [MATCH + ['('] + shlex.split(raw) + [')'], BASE + (status if status_kept else []) + ['export']]
 
 
 @pytest.mark.parametrize('url', ['/api/tasks', '/api/tasks/dated'])
@@ -79,5 +79,32 @@ def test_context_expression_is_split_like_task_splits_it(client, captured, app_m
     expr = "description.has:'(djp|lena)' or project:friend"
     monkeypatch.setattr(app_module, '_get_context_filters', lambda: {'personal': expr})
     client.get('/api/tasks?status=pending&context=personal')
-    assert captured[-1] == BASE + ['(', 'description.has:(djp|lena)', 'or', 'project:friend', ')',
-                                   'status:pending', 'export']
+    assert captured == [MATCH + ['(', 'description.has:(djp|lena)', 'or', 'project:friend', ')'],
+                        BASE + ['status:pending', 'export']]
+
+
+# A filter ran a shell command: `execute 'x )⏎#'` before `export` made execute the command, from any web page
+# that could send the browser to a tw-web address (2026-12-26). The words now only follow a command.
+READS = ['/api/tasks', '/api/tasks/dated', '/api/dash/match']
+
+
+@pytest.mark.parametrize('url', READS)
+@pytest.mark.parametrize('word', ['execute', 'exec', 'runit', "'execute'", '"execute"', '(execute', r'\u0065xecute', 'or execute', '-- execute'])
+def test_a_filter_never_runs_a_command(client, app_module, tmp_path, monkeypatch, url, word):
+    import shlex
+    ran = tmp_path / 'ran'
+    monkeypatch.setitem(app_module._TW_ENV, 'TASKRC', str(tmp_path / 'rc'))
+    monkeypatch.setitem(app_module._TW_ENV, 'TASKDATA', str(tmp_path))
+    (tmp_path / 'rc').write_text(f'data.location={tmp_path}\nalias.runit=execute\n')
+    for cmd in (f'touch {ran}', f'touch {ran} )\n#', f'touch {ran} #', f'x ); touch {ran}; ( x'):
+        for quoted in (shlex.quote(word), word if word[0] not in '"\'(\\' else shlex.quote(word)):
+            client.get(url, query_string={'rawfilter': f'{quoted} {shlex.quote(cmd)}'})
+            client.get(url, query_string={'rawfilter': f'project:x or {quoted} {shlex.quote(cmd)}'})
+    assert not ran.exists()
+
+
+@pytest.mark.parametrize('url', READS)
+@pytest.mark.parametrize('raw', ['rc.hooks=on', 'rc:/tmp/x', 'rc=/tmp/x', '+x rc.data.location:/tmp'])
+def test_a_filter_cant_change_settings(client, captured, url, raw):
+    r = client.get(url, query_string={'rawfilter': raw})
+    assert r.status_code == 400 and "can't change settings" in r.get_json()['error'] and not captured
