@@ -1,15 +1,30 @@
 // dashboard.js — Menu → Dashboard: what's open, due and done, live, and the same page on any past day git recorded.
-// Read-only. Data: GET api/dash (every task, now), api/dash/days (the recorded days, with the open tasks of each) and
-// api/dash?at=<commit> (every task then), from tw_dash.py. nav.js fires tw-filter-change when the tasks change
-// anywhere. `past` is the day on show, null for now; everything reads the time from clock(). Task text is only ever
-// set as text (S6). Charts are plain SVG, with a table behind each.
+// Read-only. Data: GET api/dash (every task, now), api/dash/days (the recorded days, and the task versions open on
+// each), api/dash?at=<commit> (every task then) and api/dash/match (what the nav bar's context or command-bar filter
+// matches, now and among those versions), from tw_dash.py. The other nav inputs are TW.filter's, as in every view;
+// status buttons aren't shown, since the page shows every status. nav.js fires tw-filter-change when a filter or the
+// tasks change. `past` is the day on show, null for now; everything reads the time from clock(). Totals and bars link
+// to the List with a filter that finds the same tasks (listUrl). The panels' order is this device's
+// (localStorage). Task text is only ever set as text (S6). Charts are plain SVG, with a table behind each.
 (function () {
     'use strict';
 
     const $ = id => document.getElementById('dash-' + id), DAY = 864e5, NS = 'http://www.w3.org/2000/svg';
-    let tasks = [], live = [], seen = null, fresh = new Set();
-    let days = [], past = null;                          // past: the recorded day on show, or null for now
+    let all = [], live = [], seen = null, fresh = new Set();
+    let days = [], versions = {}, past = null;                          // past: the recorded day on show, or null for now
     const clock = () => past ? past.clock : Date.now();
+    let match = { expr: '', uuids: null, versions: null };   // the context or command-bar filter; null: everything
+    const isOpen = (t, now) => (t.status === 'pending' || t.status === 'waiting') && !(when(t.wait) > now);
+    const passes = t => (!match.uuids || (t.v === undefined ? match.uuids.has(t.uuid) : match.versions.has(t.v)))
+      && TW.filter.matchesNav(t, twNav.getState());
+
+    // The List, showing what this page counts: the context or command-bar filter goes along in the link, the other
+    // nav inputs apply there as they do here
+    const listUrl = f => './?rawfilter=' + encodeURIComponent((match.expr ? `( ${match.expr} ) ` : '') + f);
+    const OPEN = 'status:pending', WAITS = '( status:pending or status:waiting )';
+    const ymd = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const doneFrom = (from, to) => `status:completed end.after:${ymd(from)}` + (to ? ` end.before:${ymd(to)}` : '');
+    const quoted = p => /^[\w.-]+$/.test(p) ? p : `'${p.replace(/'/g, `'\\''`)}'`;
 
     // Task text only ever goes in as text, never as HTML
     function el(tag, attrs = {}, ...kids) {
@@ -61,7 +76,9 @@
       if (open) $(id).querySelector('details').open = true;
     }
     function mark(hitBox, d, r) {
-      const g = sv('g'), hit = sv('rect', { ...hitBox, class: 'hit', tabindex: 0, role: 'img', 'aria-label': `${r.full || r.name}: ${r.n}` });
+      const go = r.n && r.find, g = go ? sv('a', { href: listUrl(r.find) }) : sv('g');
+      const hit = sv('rect', { ...hitBox, class: 'hit', 'aria-label': `${r.full || r.name}: ${r.n}`, ...(go ? {} : { tabindex: 0, role: 'img' }) });
+      if (go) g.setAttribute('aria-label', `${r.full || r.name}: ${r.n}, show in the List`);
       g.append(hit); if (r.n) g.append(sv('path', { d, class: 'mark' }));
       if (g.lastChild !== hit) g.lastChild.style.pointerEvents = 'none';
       tipFor(hit, plural(r.n, 'task'), r.full || r.name); return g;
@@ -105,7 +122,7 @@
 
     function buckets(range, ends) {
       const now = new Date(clock()), y = now.getFullYear(), m = now.getMonth(), d = now.getDate(), out = [];
-      const add = (from, to, name, full) => out.push({ from: +from, to: +to, name, full, n: 0 });
+      const add = (from, to, name, full) => out.push({ from: +from, to: +to, name, full, n: 0, find: doneFrom(+from, +to) });
       if (range === '30') for (let i = 29; i >= 0; i--) {
         const a = new Date(y, m, d - i);
         add(a, new Date(y, m, d - i + 1), fmt(a, { month: 'short', day: 'numeric' }), fmt(a, { weekday: 'long', month: 'long', day: 'numeric' }));
@@ -132,8 +149,8 @@
       $('pastbar').hidden = !past; $('pastday').textContent = past ? `Showing the past: ${day}` : '';
       $('dueTitle').textContent = past ? `Overdue and due soon, as of ${day}` : 'Overdue and due in the next 7 days';
       $('recentTitle').textContent = past ? `Latest changes, as of ${day}` : 'Latest changes';
-      const now = clock(), proj = $('project').value, range = $('range').value;
-      const mine = tasks.filter(t => !proj || top1(t) === proj);
+      const now = clock(), proj = twNav.getState().project.trim(), range = $('range').value;
+      const mine = all.filter(passes);
       const pending = mine.filter(t => t.status === 'pending' || t.status === 'waiting');
       const waiting = pending.filter(t => when(t.wait) > now), open = pending.filter(t => !(when(t.wait) > now));
       const due = pending.filter(t => t.due).map(t => ({ t, at: when(t.due) })).sort((a, b) => a.at - b.at);
@@ -143,26 +160,29 @@
       const cols = buckets(range, ends), total = cols.reduce((s, c) => s + c.n, 0), from = cols[0].from;
       const before = ends.filter(e => e < from && e >= from - (now - from)).length;
       const label = $('range').selectedOptions[0].text.toLowerCase();
-      const tile = (name, value, sub, hero) => el('div', { class: 'dash-card' + (hero ? ' dash-hero' : '') }, el('div', { class: 'dash-sub' }, name),
+      const tile = (name, value, sub, find, hero) => el(find && value ? 'a' : 'div', { class: 'dash-card' + (hero ? ' dash-hero' : ''), ...(find && value ? { href: listUrl(find), title: 'Show in the List' } : {}) }, el('div', { class: 'dash-sub' }, name),
         el('div', { class: 'dash-value' }, value.toLocaleString()), el('div', { class: 'dash-sub' }, sub));
       $('tiles').replaceChildren(
-        tile('Open', open.length, waiting.length ? `and ${waiting.length} hidden until later` : 'none hidden until later', true),
-        tile('Overdue', late.length, late.length ? `oldest: ${fmt(late[0].at, { month: 'short', day: 'numeric' })}` : 'all caught up'),
-        tile('Due in the next 7 days', soon.length, soon.length ? `next: ${fmt(soon[0].at, { weekday: 'short', month: 'short', day: 'numeric' })}` : 'nothing coming up'),
-        tile(past ? 'Completed that day' : 'Completed today', ends.filter(e => e >= day0(now)).length, `${ends.filter(e => e >= day0(now, -1) && e < day0(now)).length} the day before`),
-        tile(`Completed, ${label}`, total, range === 'all' ? 'since your first one' : `${before} in the period before`));
+        tile('Open', open.length, waiting.length ? `and ${waiting.length} hidden until later` : 'none hidden until later', !past && OPEN, true),
+        tile('Overdue', late.length, late.length ? `oldest: ${fmt(late[0].at, { month: 'short', day: 'numeric' })}` : 'all caught up', !past && `${WAITS} due.before:now`),
+        tile('Due in the next 7 days', soon.length, soon.length ? `next: ${fmt(soon[0].at, { weekday: 'short', month: 'short', day: 'numeric' })}` : 'nothing coming up', !past && `${WAITS} due.after:now due.before:now+7d`),
+        tile(past ? 'Completed that day' : 'Completed today', ends.filter(e => e >= day0(now)).length, `${ends.filter(e => e >= day0(now, -1) && e < day0(now)).length} the day before`, doneFrom(day0(now), day0(now, 1))),
+        tile(`Completed, ${label}`, total, range === 'all' ? 'since your first one' : `${before} in the period before`, range === 'all' ? 'status:completed' : doneFrom(from, cols[cols.length - 1].to)));
+      if (!past) twNav.setCount(open.length, live.filter(t => isOpen(t, now)).length);
 
       $('doneTitle').textContent = `Tasks completed per ${{ 30: 'day', 90: 'week' }[range] || 'month'}`;
       columns('done', cols, { 30: 'Day', 90: 'Week' }[range] || 'Month');
 
       const by = new Map(), key = t => proj ? (t.project || 'no project') : top1(t);
       for (const t of open) by.set(key(t), (by.get(key(t)) || 0) + 1);
-      let rows = [...by].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
+      const inProject = name => name === 'no project' ? 'project.none:' : proj ? `project.is:${quoted(name)}` : `( project.is:${quoted(name)} or project:${quoted(name + '.')} )`;
+      let rows = [...by].map(([name, n]) => ({ name, n, find: !past && `${OPEN} ${inProject(name)}` })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
       if (rows.length > 9) rows = [...rows.slice(0, 8), { name: `${rows.length - 8} others`, n: rows.slice(8).reduce((s, r) => s + r.n, 0) }];
       bars('projects', rows, 'Project');
 
       const ages = [['Under a week', 7], ['1–4 weeks', 28], ['1–3 months', 91], ['3–6 months', 182], ['6–12 months', 365], ['Over a year', Infinity]]
         .map(([name, max]) => ({ name, max, n: 0 }));
+      ages.forEach((a, i) => { a.find = !past && [OPEN, i && `entry.before:now-${ages[i - 1].max}d`, a.max < Infinity && `entry.after:now-${a.max}d`].filter(Boolean).join(' '); });
       for (const t of open) if (t.entry) ages.find(a => (now - when(t.entry)) / DAY < a.max).n++;
       bars('ages', ages, 'Age');
 
@@ -195,14 +215,27 @@
     async function load() {
       const d = await get('api/dash'), next = new Map(d.tasks.map(t => [t.uuid, t.modified]));
       if (seen) fresh = new Set([...next].filter(([u, m]) => seen.get(u) !== m).map(([u]) => u));
-      seen = next; live = d.tasks; if (!past) tasks = live;
-      const keep = $('project').value, names = [...new Set([...live, ...tasks].filter(t => t.project).map(top1))].sort((a, b) => a.localeCompare(b));
-      $('project').replaceChildren(el('option', { value: '' }, 'All projects'), ...names.map(n => el('option', { value: n }, n)));
-      if (names.includes(keep)) $('project').value = keep;
+      seen = next; live = d.tasks; if (!past) all = live;
       $('note').hidden = !d.unread;
       $('note').textContent = `${plural(d.unread, 'line')} in your task files ${d.unread === 1 ? "can't" : "can't"} be read, so the numbers here leave ${d.unread === 1 ? 'it' : 'them'} out.`;
-      render();
-      days = (await get('api/dash/days')).days; $('time').hidden = !days.length; timeline();
+      if (asked === null && !/context|rawfilter/.test(twNav.stateToParams())) render();   // no filter to judge: no need to wait
+      ({ days, versions } = await get('api/dash/days')); $('time').hidden = !days.length;
+      for (const v in versions) versions[v].v = Number(v);
+      kept.clear();                          // the versions' numbers are this answer's
+      await judge();
+      if (past) await go(past.i);
+    }
+
+    // What the context or the command bar's filter matches. Asked again when it, or the tasks, change
+    let asked = null;
+    async function judge() {
+      const p = new URLSearchParams(twNav.stateToParams()); p.delete('status');
+      asked = p.toString();
+      try {
+        const m = asked ? await get('api/dash/match?' + asked) : { expr: '', uuids: null, versions: null };
+        match = { expr: m.expr, uuids: m.uuids && new Set(m.uuids), versions: m.versions && new Set(m.versions) };
+      } catch (e) { match = { expr: '', uuids: new Set(), versions: new Set() }; render(); timeline(); throw e; }
+      render(); timeline();
     }
 
     // ── the time machine ──
@@ -210,7 +243,7 @@
     const nth = t => Math.round((day0(t) - midnight(days[0].day)) / DAY);      // days since the first; rounds over DST
     const dayAt = i => { const [y, m, d] = days[0].day.split('-'); return new Date(y, m - 1, +d + i).getTime(); };
     const recorded = i => days.findLast(d => nth(midnight(d.day)) <= i) || days[0];
-    const openOn = d => Object.entries(d.open).reduce((s, [p, n]) => s + (!$('project').value || p === $('project').value ? n : 0), 0);
+    const openOn = d => d.open.filter(v => passes(versions[v])).length;
     const long = t => fmt(t, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
     function timeline() {
@@ -221,12 +254,12 @@
       $('time').classList.toggle('past', !!past);
       $('timeTitle').textContent = past ? `Your tasks on ${long(dayAt(at))}` : 'Open tasks over time';
 
-      const liveOpen = live.filter(t => (t.status === 'pending' || t.status === 'waiting') && !(when(t.wait) > Date.now()) && (!$('project').value || top1(t) === $('project').value)).length;
+      const liveOpen = live.filter(t => isOpen(t, Date.now()) && passes(t)).length;
       const pts = days.map(d => ({ i: nth(midnight(d.day)), n: openOn(d), full: long(midnight(d.day)) })).filter(p => p.i < last);
       pts.push({ i: last, n: liveOpen, full: 'Now' });
       if (past) {
         const now = new Map(live.map(t => [t.uuid, t])), n = { completed: 0, deleted: 0, open: 0, gone: 0 };
-        const then = tasks.filter(t => (t.status === 'pending' || t.status === 'waiting') && !(when(t.wait) > past.clock) && (!$('project').value || top1(t) === $('project').value));
+        const then = all.filter(t => isOpen(t, past.clock) && passes(t));
         for (const t of then) { const s = now.get(t.uuid)?.status; n[s === undefined ? 'gone' : s in n ? s : 'open']++; }
         $('then').textContent = `Of the ${plural(then.length, 'task')} open then, you've since completed ${n.completed} and deleted ${n.deleted}, and ${n.open} ${n.open === 1 ? 'is' : 'are'} still open`
           + (n.gone ? `; ${n.gone} ${n.gone === 1 ? 'is' : 'are'} no longer in your files.` : '.')
@@ -257,7 +290,7 @@
     const kept = new Map(); let want = 0;                 // the last few days fetched; only the latest request counts
     async function go(i) {
       const mine = ++want;
-      if (i >= nth(Date.now())) { past = null; tasks = live; render(); return timeline(); }
+      if (i >= nth(Date.now())) { past = null; all = live; render(); return timeline(); }
       i = Math.max(0, i);
       const d = recorded(i), same = nth(midnight(d.day)) === i;
       if (!kept.has(d.commit)) {
@@ -265,7 +298,7 @@
         if (kept.size > 20) kept.delete(kept.keys().next().value);
       }
       if (mine !== want) return;
-      past = { i, day: d.day, same, clock: same ? d.at : dayAt(i + 1) - 1000 }; tasks = kept.get(d.commit);
+      past = { i, day: d.day, same, clock: same ? d.at : dayAt(i + 1) - 1000 }; all = kept.get(d.commit);
       render(); timeline();
     }
     let playing = 0;
@@ -288,9 +321,45 @@
     };
     let busy = Promise.resolve();
     const refresh = () => { busy = busy.then(load).catch(lost); };
-    $('range').onchange = $('project').onchange = () => { render(); timeline(); };
+    $('range').onchange = () => { render(); timeline(); };
     let timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (seen) { render(); timeline(); } }, 100); });
     setInterval(() => seen && render(), 6e4);            // "overdue" and "5 min ago" move by themselves
-    document.addEventListener('tw-filter-change', refresh);
+    // The nav bar's text, priority, project and tags need no server; anything else may have changed the tasks
+    document.addEventListener('tw-filter-change', e => { if (e.detail?.clientOnly && seen) { render(); timeline(); } else refresh(); });
+    document.addEventListener('tw-vtags-loaded', () => { if (seen) { render(); timeline(); } });
+    document.addEventListener('tw-open-add', () => { location.href = './?add=1'; });    // the Add dialog is the List's
+
+    // ── Arrange: the panels' order, kept on this device ──
+    const ORDER_KEY = 'tw-dash-order', grid = $('grid');
+    const parts = () => [...grid.querySelectorAll(':scope > [data-part]')], usual = parts().map(p => p.dataset.part);
+    const keep = () => { try { localStorage.setItem(ORDER_KEY, JSON.stringify(parts().map(p => p.dataset.part))); } catch {} ends(); };
+    const ends = () => parts().forEach((p, i, a) => { const [up, down] = p.querySelectorAll('.dash-handle button'); if (up) { up.disabled = !i; down.disabled = i === a.length - 1; } });
+    // A panel the saved order doesn't know (a later version's) keeps its usual place, after the ones before it
+    function place(order) {
+      const known = Array.isArray(order) ? order.filter(x => usual.includes(x)) : [];
+      usual.forEach((x, i) => { if (!known.includes(x)) known.splice(i ? known.indexOf(usual[i - 1]) + 1 : 0, 0, x); });
+      for (const x of known) grid.append(grid.querySelector(`:scope > [data-part="${x}"]`));
+    }
+    try { place(JSON.parse(localStorage.getItem(ORDER_KEY))); } catch { place(); }
+    let sorter = null;
+    function arrange(on) {
+      grid.classList.toggle('arranging', on); $('reset').hidden = !on;
+      $('arrange').textContent = on ? 'Done' : 'Arrange'; $('arrange').setAttribute('aria-pressed', on);
+      grid.querySelectorAll('.dash-handle').forEach(h => h.remove());
+      sorter?.destroy(); sorter = null;
+      if (!on) return;
+      for (const p of parts()) {
+        const move = (way, label) => {
+          const b = el('button', { type: 'button', 'aria-label': `Move ${p.dataset.name} ${label}` }, way < 0 ? '↑' : '↓');
+          b.onclick = () => { const a = parts(), i = a.indexOf(p); way < 0 ? a[i - 1].before(p) : a[i + 1].after(p); keep(); (b.disabled ? b.parentNode.querySelector('button:not(:disabled)') : b).focus(); p.scrollIntoView({ block: 'nearest' }); };
+          return b;
+        };
+        p.prepend(el('div', { class: 'dash-handle' }, el('span', { 'aria-hidden': 'true' }, '⠿ '), el('span', {}, p.dataset.name), move(-1, 'earlier'), move(1, 'later')));
+      }
+      sorter = new Sortable(grid, { handle: '.dash-handle', filter: 'button', preventOnFilter: false, draggable: '[data-part]', animation: 150, forceFallback: true, onEnd: keep });
+      ends();
+    }
+    $('arrange').onclick = () => arrange(!grid.classList.contains('arranging'));
+    $('reset').onclick = () => { place(); try { localStorage.removeItem(ORDER_KEY); } catch {} ends(); };
     refresh();
 })();

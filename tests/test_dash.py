@@ -1,5 +1,5 @@
 """Menu → Dashboard: /api/dash and /api/dash/days read the data files and git's record of them (tw_dash.py,
-tw_tasks.py), in ff4, JSON lines or both. A throwaway folder; `task` is never run."""
+tw_tasks.py), in ff4, JSON lines or both. A throwaway folder; `task` runs only for a filter, on throwaway folders."""
 import json
 import os
 import subprocess
@@ -72,7 +72,8 @@ def test_each_recorded_day_as_it_was(client, data):
     (data / 'pending.data').write_text(js('a', project='p.q'))
     commit(data, '2026-01-12T12:00:00Z')
     days = get(client, '/api/dash/days')[1]['days']
-    assert [d['open'] for d in days] == [{'p': 1, 'no project': 1}, {'p': 1}], 'hidden until later is not open'
+    known = get(client, '/api/dash/days')[1]['versions']
+    assert [sorted(known[str(v)]['uuid'] for v in d['open']) for d in days] == [['a', 'b'], ['a']], 'hidden until later is not open'
     then = get(client, '/api/dash?at=' + days[0]['commit'])[1]
     assert {t['uuid'] for t in then['tasks']} == {'a', 'b', 'later', 'c'}
 
@@ -85,9 +86,59 @@ def test_only_commits_it_has_listed(client, data, at):
 
 
 def test_without_git_there_are_no_days(client, data):
-    assert get(client, '/api/dash/days') == (200, {'success': True, 'days': []})
+    assert get(client, '/api/dash/days') == (200, {'success': True, 'days': [], 'versions': {}})
 
 
 def test_the_modules_are_not_served(client):
     for name in ('tw_dash.py', 'tw_tasks.py'):
         assert client.get('/' + name, headers=LOCAL).status_code == 404
+
+
+@pytest.fixture
+def two_days(client, data, monkeypatch):
+    """a: project p, then q. b: next to it, tagged. A template and one past its until: neither may upset a filter."""
+    monkeypatch.setenv('TASKDATA', str(data))
+    monkeypatch.setitem(__import__('app')._TW_ENV, 'TASKDATA', str(data))
+    U = '00000000-0000-4000-8000-00000000000'
+    rest = (ff4(U + '2', tags='x', tags_x='x') + js(U + '3', status='recurring', recur='daily', due='20260101T000000Z') +
+            js(U + '4', project='p', until='20260111T000000Z'))
+    (data / 'completed.data').write_text('')
+    (data / 'pending.data').write_text(js(U + '1', project='p') + rest)
+    commit(data, '2026-01-10T12:00:00Z')
+    (data / 'pending.data').write_text(js(U + '1', project='q') + rest)
+    commit(data, '2026-01-12T12:00:00Z')
+    days = get(client, '/api/dash/days')[1]
+
+    def match(query):
+        status, d = get(client, '/api/dash/match?' + query)
+        assert status == 200, d
+        return [sorted(days['versions'][str(v)]['uuid'][-1] for v in day['open'] if v in d['versions']) for day in days['days']]
+    return match
+
+
+def test_a_filter_is_judged_by_task_on_each_day_as_it_was(two_days):
+    assert two_days('rawfilter=project:p') == [['1', '4'], ['4']]
+    assert two_days('rawfilter=%2Bx or project:q') == [['2'], ['1', '2']]
+
+
+def test_a_context_counts_and_a_raw_filter_replaces_it(two_days, app_module, monkeypatch):
+    monkeypatch.setattr(app_module, '_get_context_filters', lambda: {'c': 'project:q'})
+    assert two_days('context=c') == [[], ['1']]
+    assert two_days('context=c&rawfilter=%2Bx') == [['2'], ['2']]
+
+
+def test_no_filter_matches_everything(client, data):
+    d = get(client, '/api/dash/match')[1]
+    assert d['uuids'] is None and d['versions'] is None
+
+
+@pytest.mark.parametrize('raw', ['"open', '( project:p'])
+def test_a_bad_filter_says_so(client, data, raw):
+    r = client.get('/api/dash/match', query_string={'rawfilter': raw}, headers=LOCAL)
+    assert r.status_code == 400 and r.get_json()['error']
+
+
+def test_the_throwaway_folder_is_gone_afterwards(two_days, tmp_path_factory, monkeypatch):
+    tmp = tmp_path_factory.mktemp('t')
+    monkeypatch.setattr('tempfile.tempdir', str(tmp))
+    assert two_days('rawfilter=project:p') and list(tmp.iterdir()) == []

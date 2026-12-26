@@ -2937,22 +2937,56 @@ _dash_history = tw_dash.History()
 
 @app.route('/api/dash')
 def dash_tasks():
-    """Every task, with only the fields the page shows; ?at= a commit from /api/dash/days: as it was then."""
+    """Every task, with only the fields the page needs; ?at= a commit from /api/dash/days: as it was then."""
     commit = request.args.get('at', '')
     if commit:                  # a commit never changes, so no lock
-        d = _dash_history.at(_data_dir(), commit)
-        if d is None:
+        tasks = _dash_history.tasks(commit)
+        if tasks is None:
             return jsonify({'success': False, 'error': 'No such day'}), 404
-    else:
-        with _data_lock.shared():
-            d = tw_dash.now(_data_dir())
+        return jsonify({'success': True, 'tasks': tasks})
+    with _data_lock.shared():
+        d = tw_dash.now(_data_dir())
     return jsonify({'success': True, **d})
 
 @app.route('/api/dash/days')
 def dash_days():
-    """The last commit of each day that changed the data files, oldest first, with the tasks open then
-    by top-level project; [] without git."""
-    return jsonify({'success': True, 'days': _dash_history.days(_data_dir())})
+    """The last commit of each day that changed the data files, oldest first, with the task versions open
+    then; no days without git."""
+    return jsonify({'success': True, **_dash_history.days(_data_dir())})
+
+@app.route('/api/dash/match')
+def dash_match():
+    """?context= a name, or ?rawfilter= an expression, which replaces it: the UUIDs that match now, and the
+    versions that match on past days (after /api/dash/days). expr is the filter, for links to the List.
+    Status isn't part of it: the page shows them all."""
+    raw = request.args.get('rawfilter', '').strip()
+    try:
+        terms = ['('] + shlex.split(raw) + [')'] if raw else _context_args(request.args)
+    except ValueError as e:
+        return jsonify({'success': False, 'error': f'Invalid filter: {e}'}), 400
+    if not terms:
+        return jsonify({'success': True, 'expr': '', 'uuids': None, 'versions': None})
+    r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing'] + terms + ['_uuids'], readonly=True)
+    if not r['success'] and r['stderr'].strip():
+        return jsonify({'success': False, 'error': _dash_error(r)}), 400
+
+    def run(terms, folder):
+        r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing', 'rc.gc=off', 'rc.json.array=on'] +
+                             terms + ['export'], readonly=True, extra_env={'TASKDATA': folder})
+        if not r['success']:
+            raise ValueError(_dash_error(r))
+        return json.loads(r['stdout'] or '[]')
+    try:
+        versions = _dash_history.matching(terms, run)
+    except ValueError as e:
+        return jsonify({'success': False, 'error': str(e)}), 400
+    expr = raw or _get_context_filters().get(request.args.get('context', '').strip(), '')
+    return jsonify({'success': True, 'expr': expr, 'uuids': r['stdout'].split(), 'versions': versions})
+
+def _dash_error(r):
+    """What task said, without its lines about overrides."""
+    said = [l for l in r['stderr'].splitlines() if l.strip() and 'override' not in l]
+    return said[-1].strip() if said else 'task could not use that filter'
 
 @app.route('/api/sync/undo', methods=['POST'])
 def sync_undo():

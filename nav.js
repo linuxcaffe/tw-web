@@ -44,7 +44,7 @@
     // isn't tw-web itself), the List goes on to the page open last time. tw-web's own List link
     // still lands on the List, and an address with a query or hash (?rawfilter=…) is left alone.
     const LAST_PAGE_KEY = 'tw-last-page';
-    const RESUMABLE = ['', 'index.html', 'kanban.html', 'agenda.html', 'calendar-planner.html'];
+    const RESUMABLE = ['', 'index.html', 'kanban.html', 'agenda.html', 'calendar-planner.html', 'dashboard.html'];
     {
         const cut = location.pathname.lastIndexOf('/');
         const base = location.origin + location.pathname.slice(0, cut + 1);
@@ -66,9 +66,9 @@
     // ── Help is a layer over the view you came from (djp 2026-11-23) ──────────
     // Help never becomes the last page. Escape or ? goes back to that view, and anything done in
     // the nav bar (a view link, a filter, context, status, the add button) goes there and does it.
-    // History (Menu → History) and the Dashboard are the same kind of layer.
+    // History (Menu → History) is the same kind of layer.
     const ON_HELP = /\/help\.html$/.test(location.pathname);
-    const ON_LAYER = ON_HELP || /\/(history|dashboard)\.html$/.test(location.pathname);
+    const ON_LAYER = ON_HELP || /\/history\.html$/.test(location.pathname);
     function _helpReturn() {
         let last = '';
         try { last = localStorage.getItem(LAST_PAGE_KEY) || ''; } catch {}
@@ -348,6 +348,7 @@
         if (p.endsWith('kanban.html'))           return 'kanban';
         if (p.endsWith('agenda.html'))           return 'agenda';
         if (p.endsWith('calendar-planner.html')) return 'calendar';
+        if (p.endsWith('dashboard.html'))        return 'dashboard';   // Menu → Dashboard: no link in the bar
         return 'tasks';
     }
     // The List is the folder's index: / alone, /tw/ behind a proxy, or …/index.html
@@ -1033,7 +1034,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
     }
 
     function buildBtnBar(state, contexts, active) {
-        const statusBtns = active === 'kanban' ? '' : STATUS_BTNS.map(s =>
+        const statusBtns = active === 'kanban' || active === 'dashboard' ? '' : STATUS_BTNS.map(s =>
             `<button class="tw-status-btn${state.statuses.includes(s.id) ? ' active' : ''}" data-status="${s.id}">${s.label}</button>`
         ).join('');
         return (
