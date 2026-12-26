@@ -15,6 +15,11 @@
     <script src="dashboard.js" defer></script>
     <style>
         body { background: var(--bg); color: var(--text); }
+        /* The contexts stay in sight too: everything below answers to them. Not on a screen too low to spare the room */
+        @media (min-height: 480px) {
+            #tw-btn-bar { position: sticky; top: var(--tw-nav-h, 50px); z-index: 9998; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+            #dash-pastbar { --above: var(--tw-btn-h, 50px); }
+        }
         .dash { max-width: 1180px; margin: 0 auto; padding: 16px 16px 60px; font-size: 14px; line-height: 1.45; }
         .dash [hidden] { display: none !important; }
         .dash .dash-off { display: none; }
@@ -54,7 +59,7 @@
         #dash-time.past { border-color: var(--accent); }
         #dash-slider { display: block; width: calc(100% - 38px); margin: 4px 4px 0 26px; padding: 0; accent-color: var(--accent); }
         #dash-note, #dash-rcnote { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--yellow); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
-        #dash-pastbar { position: sticky; top: var(--tw-nav-h, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--bg3); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-weight: 600; }
+        #dash-pastbar { position: sticky; top: calc(var(--tw-nav-h, 0px) + var(--above, 0px)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--bg3); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-weight: 600; }
         .dash svg { display: block; width: 100%; margin-top: 12px; }
         .dash svg text { fill: var(--text-muted); font-size: 12px; pointer-events: none; }
         .dash svg .val { fill: var(--text); }

@@ -1452,9 +1452,9 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
 
         // The sticky nav bar's height, for what sticks below it (.list-sidebar, the Calendar's sticky rows):
         // measured here on every page, not guessed; the pages' CSS falls back to the 50px it is above BP.bars
-        new ResizeObserver(() =>
-            document.documentElement.style.setProperty('--tw-nav-h', navBar.offsetHeight + 'px')
-        ).observe(navBar);
+        // The button bar's too: it sticks on the Dashboard, with the bar about the past under it.
+        for (const [bar, name] of [[navBar, '--tw-nav-h'], [btnBar, '--tw-btn-h']])
+            new ResizeObserver(() => document.documentElement.style.setProperty(name, bar.offsetHeight + 'px')).observe(bar);
 
         // Sync dialog — appended to body, managed entirely by nav.js
         const syncDlg = document.createElement('div');

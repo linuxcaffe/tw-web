@@ -10,6 +10,7 @@ It only shows; nothing on this page changes a task.
 It follows along: a change made anywhere, in a terminal or by a sync, appears within a few seconds. Click **Taskwarrior** again to refresh it yourself.
 
 The nav bar works as in the other views: a context, a project, tags, or a filter in the command bar narrows everything on the page.
+The contexts stay in sight as you scroll.
 There are no status buttons, since the page shows every status.
 **Completed in** sets how far back the completions go.
 

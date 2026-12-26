@@ -52,8 +52,16 @@ check(async pg => {
         await pg.waitForFunction(n => Number(document.querySelector('#dash-tiles .dash-value')?.textContent) === n, then);
         expect(/as of/.test(await pg.textContent('#dash-recentTitle')), 'the lists say which day');
         await pg.evaluate(() => scrollTo(0, 1e5));
-        const at = await pg.evaluate(() => [document.querySelector('#dash-pastbar').getBoundingClientRect().top, document.querySelector('#tw-nav-bar').getBoundingClientRect().bottom]);
-        expect(at[0] >= at[1] - 1 && at[0] < innerHeightOf(pg), 'the bar stays in sight under the nav bar: ' + at);
+        const stacked = async () => { await pg.evaluate(() => scrollTo(0, 1e5)); return pg.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), [n, c, p] = ['#tw-nav-bar', '#tw-btn-bar', '#dash-pastbar'].map(r);
+            return scrollY > 100 && Math.abs(n.top) < 1 && Math.abs(c.top - n.bottom) < 1 && Math.abs(p.top - c.bottom) < 1; }); };
+        const wide = pg.viewportSize();
+        expect(await stacked(), 'nav bar, contexts and the bar about the past stay in sight, one under the other');
+        await pg.setViewportSize({ width: 358, height: 760 }); await pg.waitForTimeout(250);
+        expect(await stacked(), 'on a phone too');
+        await pg.setViewportSize({ width: 760, height: 358 }); await pg.waitForTimeout(250); await pg.evaluate(() => scrollTo(0, 1e5));
+        expect(await pg.evaluate(() => document.querySelector('#tw-btn-bar').getBoundingClientRect().bottom < 0
+            && Math.abs(document.querySelector('#dash-pastbar').getBoundingClientRect().top - document.querySelector('#tw-nav-bar').getBoundingClientRect().bottom) < 1), 'a low screen keeps the room');
+        await pg.setViewportSize(wide); await pg.waitForTimeout(250);
         await pg.click('#dash-today2'); await pg.waitForSelector('#dash-pastbar', { state: 'hidden' });
         expect(await tile(1) === open + 1, 'back to now');
 
@@ -140,4 +148,3 @@ dashboard.panel.bad.filter = project:x and (
         fs.rmSync(path.join(data, 'config/dashboard.rc'), { force: true });
     }
 });
-function innerHeightOf(pg) { return pg.viewportSize().height; }
