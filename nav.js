@@ -1055,7 +1055,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         if (_rawFilter) {
             bar.innerHTML =
                 `<span class="tw-fbar-item tw-fbar-raw"><strong>⊞</strong> ${esc(_rawFilter)}` +
-                (_rawOwnStatus() ? '' : ` <span class="tw-fbar-raw-status">· ${esc(_statusLabels(_rawStatuses || state.statuses))}</span>`) +
+                (_rawOwnStatus() || activePage() === 'dashboard' ? '' : ` <span class="tw-fbar-raw-status">· ${esc(_statusLabels(_rawStatuses || state.statuses))}</span>`) +
                 `</span>` +
                 `<button class="tw-fbar-raw-clear" title="Clear (Esc)">×</button>`;
             bar.classList.add('active');

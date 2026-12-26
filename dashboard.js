@@ -149,7 +149,7 @@
       $('pastbar').hidden = !past; $('pastday').textContent = past ? `Showing the past: ${day}` : '';
       $('dueTitle').textContent = past ? `Overdue and due soon, as of ${day}` : 'Overdue and due in the next 7 days';
       $('recentTitle').textContent = past ? `Latest changes, as of ${day}` : 'Latest changes';
-      const now = clock(), proj = twNav.getState().project.trim(), range = $('range').value;
+      const now = clock(), range = $('range').value;
       const mine = all.filter(passes);
       const pending = mine.filter(t => t.status === 'pending' || t.status === 'waiting');
       const waiting = pending.filter(t => when(t.wait) > now), open = pending.filter(t => !(when(t.wait) > now));
@@ -173,9 +173,10 @@
       $('doneTitle').textContent = `Tasks completed per ${{ 30: 'day', 90: 'week' }[range] || 'month'}`;
       columns('done', cols, { 30: 'Day', 90: 'Week' }[range] || 'Month');
 
-      const by = new Map(), key = t => proj ? (t.project || 'no project') : top1(t);
+      const by = new Map(), one = new Set(open.map(top1)).size === 1;      // one project: its sub-projects
+      const key = t => one ? (t.project || 'no project') : top1(t);
       for (const t of open) by.set(key(t), (by.get(key(t)) || 0) + 1);
-      const inProject = name => name === 'no project' ? 'project.none:' : proj ? `project.is:${quoted(name)}` : `( project.is:${quoted(name)} or project:${quoted(name + '.')} )`;
+      const inProject = name => name === 'no project' ? 'project.none:' : one ? `project.is:${quoted(name)}` : `( project.is:${quoted(name)} or project:${quoted(name + '.')} )`;
       let rows = [...by].map(([name, n]) => ({ name, n, find: !past && `${OPEN} ${inProject(name)}` })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
       if (rows.length > 9) rows = [...rows.slice(0, 8), { name: `${rows.length - 8} others`, n: rows.slice(8).reduce((s, r) => s + r.n, 0) }];
       bars('projects', rows, 'Project');

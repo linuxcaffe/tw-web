@@ -53,6 +53,7 @@ check(async pg => {
         await pg.fill('#tw-project-input', 'dash'); await shows(1);
         await pg.fill('#tw-project-input', ''); await shows(open + 1);
         await pg.evaluate(() => twNav.setRawFilter('project:dash')); await shows(1);
+        expect(!/Pending/.test(await pg.textContent('#tw-filter-bar')), 'the page shows every status, so the bar names none');
         await pg.click('#dash-earlier'); await shows(1);
         await pg.click('#dash-earlier'); await shows(0);
         await pg.click('#dash-today2'); await shows(1);
