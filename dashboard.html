@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1a1a1a">
+    <link rel="manifest" href="manifest.json">
+    <title>Dashboard — tw-web</title>
+    <script>(function(){var t=localStorage.getItem('tw-theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
+    <link rel="stylesheet" href="styles.css">
+    <script src="nav.js"></script>
+    <script src="tw-api.js"></script>
+    <script src="dashboard.js" defer></script>
+    <style>
+        body { background: var(--bg); color: var(--text); }
+        .dash { max-width: 1180px; margin: 0 auto; padding: 16px 16px 60px; font-size: 14px; line-height: 1.45; }
+        .dash [hidden] { display: none !important; }
+        .dash h2 { font-size: 15px; margin: 0; }
+        .dash-sub, .dash-empty, .dash label, .dash summary { color: var(--text-muted); font-size: 13px; }
+        .dash-empty { margin: 12px 0 0; }
+        .dash-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 12px; }
+        .dash select, .dash button { background: var(--bg2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font: inherit; }
+        .dash select { margin-left: 6px; }
+        .dash button { cursor: pointer; }
+        .dash button:hover { background: var(--bg3); }
+        .dash button:disabled { opacity: .45; cursor: default; }
+        .dash-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; }
+        .dash-tiles, .dash-grid { display: grid; gap: 12px; margin-bottom: 12px; }
+        .dash-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+        .dash-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); }
+        .dash-value { font-size: 30px; font-weight: 600; line-height: 1.2; }
+        .dash-hero .dash-value { font-size: 48px; line-height: 1; }
+        .dash-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .dash-row h2 { margin-right: auto; }
+        #dash-time { margin-bottom: 12px; }
+        #dash-time.past { border-color: var(--accent); }
+        #dash-slider { display: block; width: calc(100% - 38px); margin: 4px 4px 0 26px; padding: 0; accent-color: var(--accent); }
+        #dash-note { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--yellow); border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; }
+        #dash-pastbar { position: sticky; top: var(--tw-nav-h, 0px); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--bg3); border: 1px solid var(--accent); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-weight: 600; }
+        .dash svg { display: block; width: 100%; margin-top: 12px; }
+        .dash svg text { fill: var(--text-muted); font-size: 12px; pointer-events: none; }
+        .dash svg .val { fill: var(--text); }
+        .dash .gridline { stroke: var(--border); }
+        .dash .mark, .dash .dot { fill: var(--accent); }
+        .dash .hit { fill: transparent; outline: none; }
+        .dash .hit:focus-visible { stroke: var(--text-muted); }
+        .dash g:hover .mark, .dash .hit:focus + .mark { filter: brightness(1.15); }
+        .dash .trend { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+        .dash .area { fill: var(--accent); opacity: .1; }
+        .dash .dot { stroke: var(--bg2); stroke-width: 2; }
+        .dash .cross { stroke: var(--text-muted); }
+        #dash-timeline svg { cursor: pointer; }
+        .dash details { margin-top: 10px; }
+        .dash summary { cursor: pointer; }
+        .dash table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+        .dash td, .dash th { text-align: left; font-weight: 400; vertical-align: top; padding: 6px 8px 6px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+        .dash .num { text-align: right; white-space: nowrap; padding-right: 0; font-variant-numeric: tabular-nums; }
+        .dash .nowrap { white-space: nowrap; }
+        .dash td a { color: var(--text); text-decoration: none; }
+        .dash td a:hover { color: var(--accent); text-decoration: underline; }
+        .dash .critical { color: var(--red); }
+        .dash .warning { color: var(--yellow); }
+        .dash tr.fresh td { animation: dash-fresh 6s ease-out; }
+        @keyframes dash-fresh { from { background: var(--accent-dim); } }
+        #dash-tip { position: fixed; z-index: 6; pointer-events: none; background: var(--text); color: var(--bg2); border-radius: 6px; padding: 6px 10px; font-size: 13px; max-width: 280px; }
+    </style>
+</head>
+<body>
+
+<div class="dash">
+    <div id="dash-pastbar" hidden><span id="dash-pastday"></span><button type="button" id="dash-today2">Back to now</button></div>
+    <div class="dash-filters">
+      <label>Completed in<select id="dash-range">
+        <option value="30">Last 30 days</option><option value="90" selected>Last 13 weeks</option>
+        <option value="365">Last 12 months</option><option value="all">All time</option></select></label>
+      <label>Project<select id="dash-project"></select></label>
+    </div>
+    <div id="dash-note" hidden></div>
+    <section class="dash-card" id="dash-time" hidden>
+      <div class="dash-row"><h2 id="dash-timeTitle">Open tasks over time</h2>
+        <button type="button" id="dash-earlier">Earlier</button><button type="button" id="dash-later">Later</button><button type="button" id="dash-play">Play</button><button type="button" id="dash-today">Back to now</button></div>
+      <div class="dash-sub" id="dash-then" role="status"></div>
+      <div id="dash-timeline"></div>
+      <input type="range" id="dash-slider" min="0" step="1" aria-label="Day to show">
+      <div id="dash-timeTable"></div>
+    </section>
+    <section class="dash-tiles" id="dash-tiles"></section>
+    <section class="dash-grid">
+      <div class="dash-card" style="grid-column:1/-1"><h2 id="dash-doneTitle"></h2><div id="dash-done"></div></div>
+      <div class="dash-card"><h2>Open tasks by project</h2><div id="dash-projects"></div></div>
+      <div class="dash-card"><h2>Age of open tasks</h2><div id="dash-ages"></div></div>
+      <div class="dash-card"><h2 id="dash-dueTitle"></h2><div id="dash-due"></div></div>
+      <div class="dash-card"><h2 id="dash-recentTitle"></h2><div id="dash-recent"></div></div>
+    </section>
+    <div id="dash-tip" hidden></div>
+</div>
+
+</body>
+</html>

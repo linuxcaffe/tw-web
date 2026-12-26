@@ -66,9 +66,9 @@
     // ── Help is a layer over the view you came from (djp 2026-11-23) ──────────
     // Help never becomes the last page. Escape or ? goes back to that view, and anything done in
     // the nav bar (a view link, a filter, context, status, the add button) goes there and does it.
-    // History (Menu → History) is the same kind of layer.
+    // History (Menu → History) and the Dashboard are the same kind of layer.
     const ON_HELP = /\/help\.html$/.test(location.pathname);
-    const ON_LAYER = ON_HELP || /\/history\.html$/.test(location.pathname);
+    const ON_LAYER = ON_HELP || /\/(history|dashboard)\.html$/.test(location.pathname);
     function _helpReturn() {
         let last = '';
         try { last = localStorage.getItem(LAST_PAGE_KEY) || ''; } catch {}
@@ -77,6 +77,7 @@
     function leaveHelp(query = '') { location.href = _helpReturn() + query; }
     function openHelp() { if (ON_HELP) return; location.href = 'help.html'; }
     function openHistory() { location.href = 'history.html'; }
+    function openDashboard() { location.href = 'dashboard.html'; }
     // A nav-bar text input with the focus: typing there doesn't leave Help until Enter or blur
     const _typingInNav = () => !!document.activeElement?.closest?.('#tw-nav-bar input, #tw-btn-bar input');
 
@@ -95,7 +96,7 @@
         { id: 'deleted',   label: 'Deleted'   },
     ];
 
-    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'History', 'Apps', 'Settings', 'Sync', 'Terminal', 'Help'];
+    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'Dashboard', 'History', 'Apps', 'Settings', 'Sync', 'Terminal', 'Help'];
 
     // ── State ─────────────────────────────────────────────────────────────────
     function defaultState() {
@@ -1275,6 +1276,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             else if (action === 'projects')   { openProjectsPanel(); }
             else if (action === 'tags')       { openTagsPanel();     }
             else if (action === 'stats')      { openStatsPanel();    }
+            else if (action === 'dashboard')  { closeMenu(); openDashboard(); }
             else if (action === 'history')    { closeMenu(); openHistory(); }
             else if (action === 'apps')       { openAppsPanel();     }
             else if (action === 'settings')   { openSettingsPanel(); }

@@ -24,6 +24,7 @@ from pathlib import Path
 from datetime import datetime
 import tempfile
 import contextlib
+import tw_dash
 from config import DEVELOPER_MODE, DEBUG_FILE
 
 # Taskwarrior 2.6.2's virtual tags, as `man task` lists them. They aren't stored or exported;
@@ -2930,6 +2931,28 @@ def task_history():
         out['uuid'] = d['uuid']
         out['changes'] = [{**c, 'uuid': d['uuid'], 'description': d.get('description', '')} for c in changes]
     return jsonify(out)
+
+# ── Dashboard (Menu → Dashboard; tw_dash.py): the data files now, and as git recorded them. Read-only.
+_dash_history = tw_dash.History()
+
+@app.route('/api/dash')
+def dash_tasks():
+    """Every task, with only the fields the page shows; ?at= a commit from /api/dash/days: as it was then."""
+    commit = request.args.get('at', '')
+    if commit:                  # a commit never changes, so no lock
+        d = _dash_history.at(_data_dir(), commit)
+        if d is None:
+            return jsonify({'success': False, 'error': 'No such day'}), 404
+    else:
+        with _data_lock.shared():
+            d = tw_dash.now(_data_dir())
+    return jsonify({'success': True, **d})
+
+@app.route('/api/dash/days')
+def dash_days():
+    """The last commit of each day that changed the data files, oldest first, with the tasks open then
+    by top-level project; [] without git."""
+    return jsonify({'success': True, 'days': _dash_history.days(_data_dir())})
 
 @app.route('/api/sync/undo', methods=['POST'])
 def sync_undo():
