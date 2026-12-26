@@ -8,6 +8,7 @@ versions). So a filter is judged for every past day at once: `task` runs it over
 version, marked with its number (matching()).
 """
 import json
+import re
 import tempfile
 import threading
 from pathlib import Path
@@ -16,6 +17,8 @@ import tw_tasks
 
 FIELDS = ('uuid', 'description', 'status', 'project', 'priority', 'tags', 'entry', 'modified', 'end', 'due', 'wait', 'start')
 MARK = 'dashversion'
+PANELS = ('tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages')     # dashboard.html's own, in the usual order
+RANGES = ('30', '90', '365', 'all')
 
 
 def shown(task):
@@ -26,6 +29,51 @@ def shown(task):
 def now(data_dir):
     tasks, unread = tw_tasks.read_tasks(data_dir)
     return {'tasks': [shown(t) for t in tasks], 'unread': unread}
+
+
+def _rc(path):
+    """name = value lines; `#` starts a comment, as task reads them. {} without the file."""
+    try:
+        lines = Path(path).read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        return {}
+    pairs = (line.split('#', 1)[0].partition('=') for line in lines)
+    return {k.strip(): v.strip() for k, eq, v in pairs if eq}
+
+
+def settings(task_dir):
+    """config/dashboard.rc, with this station's local.rc on top (CONVENTIONS): which panels, in what order, and
+    your own, each a title and a filter. A mistake is a line in `problems`, and leaves the rest working.
+    Nothing here can run a program: the file is synced, so it would on every station."""
+    rc = {k: v for f in ('config/dashboard.rc', 'local.rc') for k, v in _rc(Path(task_dir) / f).items()
+          if k.startswith('dashboard.')}
+    own, problems = {}, []
+    out = {'range': '90', 'own': own, 'problems': problems}
+    for key, value in rc.items():
+        m = re.fullmatch(r'dashboard\.panel\.([A-Za-z0-9_-]+)\.(title|filter|limit)', key)
+        if m and m[1] in PANELS:
+            problems.append(f'{key}: {m[1]} is a built-in panel; give yours another name')
+        elif m and m[2] == 'limit' and not re.fullmatch(r'[1-9]\d{0,2}', value):
+            problems.append(f'{key}: a number from 1 to 999')
+        elif m:
+            own.setdefault(m[1], {'title': m[1], 'filter': '', 'limit': 10})[m[2]] = int(value) if m[2] == 'limit' else value or m[1]
+        elif key == 'dashboard.range':
+            if value in RANGES:
+                out['range'] = value
+            else:
+                problems.append(f'{key}: one of {", ".join(RANGES)}')
+        elif key != 'dashboard.panels':
+            problems.append(f'{key}: not a setting the Dashboard knows')
+    for name in [n for n in own if not rc.get(f'dashboard.panel.{n}.filter')]:
+        problems.append(f'dashboard.panel.{name}.filter is missing')
+        del own[name]
+    asked = [n.strip() for n in rc.get('dashboard.panels', '').split(',') if n.strip()]
+    problems += [f'dashboard.panels: no panel called {n}' for n in asked if n not in PANELS and n not in own
+                 and f'dashboard.panel.{n}.filter is missing' not in problems]
+    asked = list(dict.fromkeys(n for n in asked if n in PANELS or n in own))
+    after = PANELS.index('recent') + 1
+    out['panels'] = asked or [*PANELS[:after], *own, *PANELS[after:]]
+    return out
 
 
 class History:

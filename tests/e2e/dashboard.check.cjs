@@ -1,6 +1,7 @@
 // Menu → Dashboard: the totals agree with task's, a change elsewhere shows by itself, a past day (git's record of the
 // data files) shows as it was and says so, the nav bar's filters
-// apply, totals and bars open the List at the same tasks, and the panels can be put in another order.
+// apply, totals and bars open the List at the same tasks, the panels can be put in another order, and dashboard.rc
+// chooses them and adds your own.
 const fs = require('fs'), path = require('path');
 const { execFileSync } = require('child_process');
 const { check, expect, task, B } = require('./lib.cjs');
@@ -22,6 +23,14 @@ check(async pg => {
         await pg.goto(B + '/kanban.html'); await pg.waitForSelector('#tw-nav-bar');
         await pg.click('#tw-logo-btn'); await pg.click('[data-menu="dashboard"]');
         await pg.waitForURL(/dashboard\.html/);
+        // the title opens it from a view or a layer, and refreshes it once there
+        for (const from of ['/kanban.html', '/history.html']) {
+            await pg.goto(B + from); await pg.waitForSelector('#tw-brand[title=Dashboard]'); await pg.click('#tw-brand');
+            await pg.waitForURL(/dashboard\.html/);
+        }
+        await pg.waitForSelector('#tw-brand[title=Refresh]');
+        const [asked] = await Promise.all([pg.waitForRequest(/api\/dash$/), pg.click('#tw-brand')]);
+        expect(asked && /dashboard\.html/.test(pg.url()), 'the title refreshes');
         await pg.waitForSelector('.trend', { state: 'attached' });
         const tile = i => pg.$eval(`#dash-tiles > :nth-child(${i}) .dash-value`, v => Number(v.textContent.replace(/\D/g, '')));
         const open = count('status:pending', '-WAITING');
@@ -87,6 +96,35 @@ check(async pg => {
         await pg.click('#dash-arrange'); await pg.click('#dash-reset'); await pg.click('#dash-arrange');
         expect(await order() === usual && !(await pg.$('.dash-handle')), 'the usual order');
 
+        // dashboard.rc: your own panels, which the filters and past days apply to, and which panels there are
+        fs.mkdirSync(path.join(data, 'config'), { recursive: true });
+        fs.writeFileSync(path.join(data, 'config/dashboard.rc'), `dashboard.panels = tiles, mine, due, bad, finished, recent, nope
+dashboard.panel.mine.title = <b>Mine</b>
+dashboard.panel.mine.filter = project:dash or description.has:elsewhere
+dashboard.panel.mine.limit = 1
+dashboard.panel.finished.filter = status:completed
+dashboard.panel.bad.filter = project:x and (
+`);
+        await pg.reload(); await shows(open + 1);
+        const own = (id, re) => pg.waitForFunction(([id, re]) => new RegExp(re).test(document.querySelector('#dash-own-' + id)?.textContent), [id, re], { timeout: 8000 });
+        const visible = () => pg.$$eval('[data-part]', p => p.filter(x => x.offsetParent).map(x => x.dataset.part).join());
+        await own('mine', '^<b>Mine</b>2.*and 1 more');
+        expect(await visible() === 'tiles,mine,due,bad,finished,recent', 'chosen: ' + await visible());
+        await own('finished', 'finished just now'); await own('bad', "doesn't work: .+");
+        expect(/no panel called nope/.test(await pg.textContent('#dash-rcnote')), 'the mistake is named');
+        const link = new URLSearchParams((await pg.getAttribute('#dash-own-mine h2 a', 'href')).split('?')[1]).get('rawfilter');
+        expect(count(...link.split(' ')) === 2, 'its title opens the List at them: ' + link);
+        await pg.fill('#tw-project-input', 'dash'); await own('mine', 'Mine</b>1'); await pg.fill('#tw-project-input', '');
+        await own('mine', 'Mine</b>2');
+        fs.appendFileSync(path.join(data, 'config/dashboard.rc'), 'dashboard.panels = time, mine\n');
+        await pg.reload(); await own('mine', 'Mine</b>2');
+        await pg.click('#dash-earlier'); await own('mine', 'Mine</b>1');
+        await pg.click('#dash-earlier'); await own('mine', 'No tasks here');
+        await pg.click('#dash-today'); await own('mine', 'Mine</b>2');
+        fs.rmSync(path.join(data, 'config/dashboard.rc'));
+        await pg.reload(); await shows(open + 1); await pg.waitForSelector('.trend');
+        expect(await visible() === usual, 'without the file, as before: ' + await visible());
+
         // phone width: nothing wider than the page
         await pg.setViewportSize({ width: 358, height: 760 });
         await pg.waitForTimeout(250);
@@ -99,6 +137,7 @@ check(async pg => {
         expect(!errors.length, 'page errors: ' + errors);
     } finally {
         fs.rmSync(repo, { recursive: true, force: true });
+        fs.rmSync(path.join(data, 'config/dashboard.rc'), { force: true });
     }
 });
 function innerHeightOf(pg) { return pg.viewportSize().height; }

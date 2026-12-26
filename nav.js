@@ -2,7 +2,7 @@
  * tw-web shared chrome — two-bar responsive layout.
  * Inject with: <script src="/nav.js"></script> in <head> (synchronous).
  *
- * Bar 1 (nav-bar): [logo→menu] [Task(warrior)→refresh] List Kanban Agenda Calendar
+ * Bar 1 (nav-bar): [logo→menu] [Task(warrior)→Dashboard] List Kanban Agenda Calendar
  *                  | [filter..][×] [pri..][×] [project..][×] [tags..][×] [count/total][+]
  * Bar 2 (btn-bar): [ctx buttons]  |  [Pending] [Recurring] [Waiting] [Completed] [Deleted]
  * Bar 3 (filter-bar): active filter summary — hidden when nothing active
@@ -392,14 +392,14 @@
 .tw-logo.sync-pending { filter: sepia(1) saturate(6) hue-rotate(5deg) brightness(1.15); }
 .tw-menu-item.sync-pending { color: #f0b429 !important; }
 
-/* brand name button → refresh */
-#tw-brand-refresh {
+/* brand name button → Dashboard; there, refresh */
+#tw-brand {
     background: none; border: none; color: #fff; font-weight: 600; font-size: 18px;
     white-space: nowrap; opacity: 0.9; flex-shrink: 0; margin-right: 4px; cursor: pointer; padding: 0;
 }
-#tw-brand-refresh:hover { opacity: 1; }
+#tw-brand:hover { opacity: 1; }
 @keyframes tw-blink { 0%,100%{opacity:1} 35%{opacity:0.1} 65%{opacity:0.1} }
-#tw-brand-refresh.blinking { animation: tw-blink 0.45s ease; }
+#tw-brand.blinking { animation: tw-blink 0.45s ease; }
 .tw-name-short { display: none; }
 
 /* nav links */
@@ -985,7 +985,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 `<button id="tw-logo-btn" class="tw-logo-btn" title="Menu">` +
                     `<img src="tw-logo.png" alt="Menu" class="tw-logo">` +
                 `</button>` +
-                `<button id="tw-brand-refresh" title="Refresh">` +
+                `<button id="tw-brand" ${active === 'dashboard' && !ON_LAYER ? 'title="Refresh" aria-current="page"' : 'title="Dashboard"'}>` +
                     `<span class="tw-name-full">Taskwarrior</span>` +
                     `<span class="tw-name-short">Task</span>` +
                 `</button>` +
@@ -1314,10 +1314,10 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             next?.focus();
         });
 
-        // Brand text → force refresh (bypass cache) with blink
-        document.getElementById('tw-brand-refresh').addEventListener('click', () => {
-            if (ON_LAYER) { leaveHelp(); return; }
-            const btn = document.getElementById('tw-brand-refresh');
+        // Brand text → the Dashboard; on it, a forced refresh (bypass cache) with a blink
+        document.getElementById('tw-brand').addEventListener('click', () => {
+            if (ON_LAYER || activePage() !== 'dashboard') { openDashboard(); return; }
+            const btn = document.getElementById('tw-brand');
             btn.classList.add('blinking');
             btn.addEventListener('animationend', () => btn.classList.remove('blinking'), { once: true });
             // Empty the task cache so the view always hits the server
@@ -2762,7 +2762,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                     _showNextPrompt();
                 } else if (msg.type === 'synced') {
                     // An automatic sync brought changes from another station
-                    // (every view reloads on tw-filter-change, as for the title's refresh)
+                    // (every view reloads on tw-filter-change, as for the Dashboard's refresh)
                     TW.store.invalidate();
                     pollSyncStatus();
                     document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: getState() }));

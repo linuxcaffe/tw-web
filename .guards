@@ -15,6 +15,7 @@ app.py:def task_history
 app.py:def dash_tasks
 app.py:def dash_days
 app.py:def dash_match
+app.py:def dash_settings
 app.py:_HELP_NAME
 app.py:static_folder=None
 app.py:def _is_asset

@@ -202,6 +202,54 @@
           el('td', { class: 'nowrap' }, verb(t)), el('td', {}, nameOf(t), t.project ? el('div', { class: 'dash-sub' }, t.project) : ''),
           el('td', { class: 'num' }, ago(when(t.modified)))))));
       fresh = new Set();
+      ownPanels();
+    }
+
+    // ── your own panels, from dashboard.rc: a title and a filter ──
+    let rc = null, rcText = '', own = {};                 // own: each panel's match, or { error }
+    function ownPanel(name) {
+      const { title, filter, limit, open } = rc.own[name], m = own[name], box = $('own-' + name), now = clock();
+      if (!box) return;
+      const heading = (n) => box.querySelector('h2').replaceChildren(past || m?.error ? title : el('a', { href: listUrl(`( ${filter} )` + (open ? ' ' + OPEN : '')), title: 'Show in the List' }, title),
+        n === undefined ? '' : el('span', { class: 'dash-sub' }, n.toLocaleString()));
+      const body = box.lastElementChild;
+      if (!m || m.error) { heading(); return body.replaceChildren(el('p', { class: 'dash-empty' }, m ? `This panel's filter doesn't work: ${m.error}` : 'Loading…')); }
+      const at = t => when(t.due) ?? Infinity;
+      const list = all.filter(t => (t.v === undefined ? m.uuids.has(t.uuid) : m.versions.has(t.v)) && passes(t) && (!open || isOpen(t, now)))
+        .sort((a, b) => (when(b.end) || 0) - (when(a.end) || 0) || (at(a) === at(b) ? 0 : at(a) - at(b)) || (when(b.entry) || 0) - (when(a.entry) || 0));
+      heading(list.length);
+      body.replaceChildren(!list.length ? el('p', { class: 'dash-empty' }, 'No tasks here.') :
+        el('table', {}, ...list.slice(0, limit).map(t => {
+          const late = !t.end && at(t) < now, day = when(t.end) || when(t.due);
+          return el('tr', {}, el('td', {}, nameOf(t), t.project ? el('div', { class: 'dash-sub' }, t.project) : ''),
+            el('td', { class: 'num' }, late ? el('span', { class: 'critical' }, '▲ ', el('span', { class: 'sr-only' }, 'overdue ')) : '', day ? fmt(day, { month: 'short', day: 'numeric' }) : ''));
+        })), list.length > limit ? el('p', { class: 'dash-empty' }, `and ${list.length - limit} more`) : '');
+    }
+    const ownPanels = () => rc && Object.keys(rc.own).forEach(ownPanel);
+    // The panels follow the file: a change to it shows at the next refresh
+    async function settings() {
+      const d = await get('api/dash/settings'), text = JSON.stringify(d);
+      if (text === rcText) return;
+      const range = rc?.range; rc = d; rcText = text; own = {};
+      if (range !== d.range) $('range').value = d.range;
+      $('rcnote').hidden = !d.problems.length;
+      $('rcnote').replaceChildren('In dashboard.rc:', ...d.problems.map(p => el('div', {}, p)));
+      arrange(false);
+      grid.querySelectorAll('[data-own]').forEach(p => p.remove());
+      for (const [name, p] of Object.entries(d.own))
+        grid.append(el('section', { class: 'dash-card', 'data-part': name, 'data-name': p.title, 'data-own': '', id: 'dash-own-' + name }, el('h2', {}, p.title), el('div')));
+      usual = d.panels;
+      grid.querySelectorAll(':scope > [data-part]').forEach(p => p.classList.toggle('dash-off', !usual.includes(p.dataset.part)));
+      placeSaved();
+    }
+    async function judgeOwn() {
+      const mine = rc;
+      await Promise.all(Object.entries(rc.own).map(async ([name, p]) => {
+        let m;
+        try { const d = await get('api/dash/match?' + new URLSearchParams({ rawfilter: p.filter })); m = { uuids: new Set(d.uuids || []), versions: new Set(d.versions || []) }; }
+        catch (e) { m = { error: e.message }; }
+        if (rc === mine) { own[name] = m; ownPanel(name); }
+      }));
     }
 
     async function get(url) {
@@ -214,6 +262,7 @@
     const nameOf = t => el('a', { href: './?rawfilter=' + encodeURIComponent('uuid:' + t.uuid) }, t.description);
 
     async function load() {
+      await settings();
       const d = await get('api/dash'), next = new Map(d.tasks.map(t => [t.uuid, t.modified]));
       if (seen) fresh = new Set([...next].filter(([u, m]) => seen.get(u) !== m).map(([u]) => u));
       seen = next; live = d.tasks; if (!past) all = live;
@@ -223,7 +272,7 @@
       ({ days, versions } = await get('api/dash/days')); $('time').hidden = !days.length;
       for (const v in versions) versions[v].v = Number(v);
       kept.clear();                          // the versions' numbers are this answer's
-      await judge();
+      await Promise.all([judge(), judgeOwn()]);
       if (past) await go(past.i);
     }
 
@@ -332,7 +381,8 @@
 
     // ── Arrange: the panels' order, kept on this device ──
     const ORDER_KEY = 'tw-dash-order', grid = $('grid');
-    const parts = () => [...grid.querySelectorAll(':scope > [data-part]')], usual = parts().map(p => p.dataset.part);
+    const parts = () => [...grid.querySelectorAll(':scope > [data-part]:not(.dash-off)')];
+    let usual = parts().map(p => p.dataset.part);         // dashboard.rc's order, once it's read
     const keep = () => { try { localStorage.setItem(ORDER_KEY, JSON.stringify(parts().map(p => p.dataset.part))); } catch {} ends(); };
     const ends = () => parts().forEach((p, i, a) => { const [up, down] = p.querySelectorAll('.dash-handle button'); if (up) { up.disabled = !i; down.disabled = i === a.length - 1; } });
     // A panel the saved order doesn't know (a later version's) keeps its usual place, after the ones before it
@@ -341,7 +391,8 @@
       usual.forEach((x, i) => { if (!known.includes(x)) known.splice(i ? known.indexOf(usual[i - 1]) + 1 : 0, 0, x); });
       for (const x of known) grid.append(grid.querySelector(`:scope > [data-part="${x}"]`));
     }
-    try { place(JSON.parse(localStorage.getItem(ORDER_KEY))); } catch { place(); }
+    const placeSaved = () => { try { place(JSON.parse(localStorage.getItem(ORDER_KEY))); } catch { place(); } };
+    placeSaved();
     let sorter = null;
     function arrange(on) {
       grid.classList.toggle('arranging', on); $('reset').hidden = !on;

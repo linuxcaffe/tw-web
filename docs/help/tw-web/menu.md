@@ -25,7 +25,7 @@ On a phone, where the sidebars don't fit, this is how you get to them.
 
 **Stats** is `task stats`: how many tasks of each kind, how big the data is, and more, as a table.
 
-**Dashboard** shows what's open, overdue and done, now or on any past day: see [Dashboard](dashboard.md).
+**Dashboard** shows what's open, overdue and done, now or on any past day; **Taskwarrior** beside the logo opens it too: see [Dashboard](dashboard.md).
 
 **History** lists what changed in your tasks, when, and by which user and station: see [History](history.md).
 

@@ -142,3 +142,68 @@ def test_the_throwaway_folder_is_gone_afterwards(two_days, tmp_path_factory, mon
     tmp = tmp_path_factory.mktemp('t')
     monkeypatch.setattr('tempfile.tempdir', str(tmp))
     assert two_days('rawfilter=project:p') and list(tmp.iterdir()) == []
+
+
+# ── dashboard.rc ──
+def rc(app_module, monkeypatch, d, text, local=''):
+    monkeypatch.setattr(app_module, '_task_dir', lambda: d)
+    (d / 'config').mkdir(exist_ok=True)
+    (d / 'config/dashboard.rc').write_text(text)
+    (d / 'local.rc').write_text(local)
+
+
+def test_without_a_file_every_panel_in_the_usual_order(client, app_module, monkeypatch, tmp_path):
+    monkeypatch.setattr(app_module, '_task_dir', lambda: tmp_path)
+    d = get(client, '/api/dash/settings')[1]
+    assert d['panels'] == ['tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages']
+    assert d['own'] == {} and d['problems'] == [] and d['range'] == '90'
+
+
+def test_the_page_has_the_panels_the_reader_knows(app_module):
+    import re
+    from pathlib import Path
+    html = (Path(app_module.__file__).parent / 'dashboard.html').read_text()
+    assert tuple(re.findall(r'data-part="(\w+)"', html)) == app_module.tw_dash.PANELS
+
+
+def test_own_panels_order_and_this_station(client, app_module, monkeypatch, tmp_path):
+    rc(app_module, monkeypatch, tmp_path, """# mine
+dashboard.panels = tiles, bills,due , done7
+dashboard.range=30     # days
+dashboard.panel.bills.title  = Bills = money
+dashboard.panel.bills.filter = project:exp or +bill
+dashboard.panel.done7.filter = status:completed end.after:now-7d
+dashboard.panel.done7.limit  = 5
+""", local='dashboard.range = all\nother.setting = 1\n')
+    d = get(client, '/api/dash/settings')[1]
+    assert d['problems'] == [] and d['panels'] == ['tiles', 'bills', 'due', 'done7'] and d['range'] == 'all'
+    assert d['own'] == {'bills': {'title': 'Bills = money', 'filter': 'project:exp or +bill', 'limit': 10, 'open': True},
+                        'done7': {'title': 'done7', 'filter': 'status:completed end.after:now-7d', 'limit': 5, 'open': False}}
+
+
+def test_own_panels_come_after_the_changes_unless_placed(client, app_module, monkeypatch, tmp_path):
+    rc(app_module, monkeypatch, tmp_path, 'dashboard.panel.a.filter = +x\n')
+    assert get(client, '/api/dash/settings')[1]['panels'][:5] == ['tiles', 'due', 'recent', 'a', 'time']
+
+
+@pytest.mark.parametrize('line,said', [
+    ('dashboard.panels = tiles, nope', 'no panel called nope'),
+    ('dashboard.panel.due.filter = +x', 'due is a built-in panel'),
+    ('dashboard.panel.a.title = A', 'dashboard.panel.a.filter is missing'),
+    ('dashboard.panel.ok.limit = lots', 'a number from 1 to 999'),
+    ('dashboard.range = 7', 'one of 30, 90, 365, all'),
+    ('dashboard.panel.a b.filter = +x', 'not a setting'),
+    ('dashboard.panel.ok.command = date', 'not a setting'),
+])
+def test_a_mistake_is_named_and_the_rest_works(client, app_module, monkeypatch, tmp_path, line, said):
+    rc(app_module, monkeypatch, tmp_path, 'dashboard.panel.ok.filter = +ok\n' + line + '\n')
+    d = get(client, '/api/dash/settings')[1]
+    assert len(d['problems']) == 1 and said in d['problems'][0], d['problems']
+    assert 'ok' in d['own'] and d['own']['ok']['limit'] == 10 and 'tiles' in d['panels']
+
+
+def test_a_panels_filter_cant_run_or_set_anything(client, app_module, monkeypatch, tmp_path):
+    rc(app_module, monkeypatch, tmp_path, 'dashboard.panel.a.filter = rc.hooks=on\ndashboard.panel.b.filter = "open\n')
+    assert set(get(client, '/api/dash/settings')[1]['own']) == {'a', 'b'}
+    for f in ('rc.hooks=on', '"open'):
+        assert client.get('/api/dash/match', query_string={'rawfilter': f}, headers=LOCAL).status_code == 400

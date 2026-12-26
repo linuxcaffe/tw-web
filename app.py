@@ -2997,6 +2997,18 @@ def dash_days():
     then; no days without git."""
     return jsonify({'success': True, **_dash_history.days(_data_dir())})
 
+@app.route('/api/dash/settings')
+def dash_settings():
+    """The page's panels, from config/dashboard.rc and local.rc. open: the panel's filter names no status, so it
+    means open tasks, as with the status buttons elsewhere."""
+    d = tw_dash.settings(_task_dir())
+    for name, panel in d['own'].items():
+        try:
+            panel['open'] = not _names_status(_filter_words(panel['filter']))
+        except ValueError:
+            panel['open'] = True            # /api/dash/match says what's wrong, in the panel
+    return jsonify({'success': True, **d})
+
 @app.route('/api/dash/match')
 def dash_match():
     """?context= a name, or ?rawfilter= an expression, which replaces it: the UUIDs that match now, and the

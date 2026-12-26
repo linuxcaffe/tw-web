@@ -5,9 +5,9 @@ summary: "What's open, overdue and done at a glance, now or on any past day"
 ---
 # Dashboard
 
-**Menu → Dashboard** shows your tasks as numbers and charts: what's open, overdue, due in the next 7 days and completed, by week, by project and by age, with the latest changes.
+**Taskwarrior** in the nav bar (**Task** on a narrow screen), or **Menu → Dashboard**, shows your tasks as numbers and charts: what's open, overdue, due in the next 7 days and completed, by week, by project and by age, with the latest changes.
 It only shows; nothing on this page changes a task.
-It follows along: a change made anywhere, in a terminal or by a sync, appears within a few seconds.
+It follows along: a change made anywhere, in a terminal or by a sync, appears within a few seconds. Click **Taskwarrior** again to refresh it yourself.
 
 The nav bar works as in the other views: a context, a project, tags, or a filter in the command bar narrows everything on the page.
 There are no status buttons, since the page shows every status.
@@ -23,6 +23,29 @@ Click a total or a bar, such as **Overdue**, a project or a week, and the List s
 **Arrange** lets you drag the panels by their title, or move them with `↑` and `↓`; **Done** when it suits you.
 **Usual order** puts them back.
 Each device keeps its own order, so a phone and a laptop can differ.
+
+## Your own panels
+
+`~/.task/config/dashboard.rc` chooses the panels, and adds yours: each is a title and a Taskwarrior filter.
+Without the file you get every built-in panel.
+
+```
+dashboard.panels = tiles, due, bills, recent, time, done
+dashboard.range  = 30
+
+dashboard.panel.bills.title  = Bills
+dashboard.panel.bills.filter = project:exp or +bill
+dashboard.panel.bills.limit  = 5
+```
+
+- `dashboard.panels` is the usual order, and leaves out any panel it doesn't name. Built in: `tiles`, `due`, `recent`, `time`, `done`, `projects`, `ages`. Without this line, yours come after the latest changes.
+- A filter means open tasks, soonest due first, unless it names a status, such as `status:completed end.after:now-7d`: then the latest finished come first.
+- `limit` is how many tasks to list, 10 if you don't say. The number beside the title counts them all, and the title opens the List.
+- `dashboard.range` is what **Completed in** starts with: `30`, `90`, `365` or `all`.
+
+The nav bar's filters and the past days apply to your panels too.
+A line in `~/.task/local.rc` wins over the same one in `dashboard.rc`, for one machine only.
+The page follows the file within a few seconds of your next change to a task, or when you reload it; if something in it is wrong, the page says what.
 
 ## What counts as open
 
