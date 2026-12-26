@@ -1039,6 +1039,16 @@ def _filter_words(expr):
     return words
 
 
+_LIMIT_WORD_RE = re.compile(r'li(?:m(?:it?)?)?:(\d+)')
+
+
+def _split_limit(words):
+    """(The words without any limit:N, the last N or None). It counts the tasks that are left after tw-web's own
+    terms, so it can't go to _matching_uuids."""
+    found = [m for m in map(_LIMIT_WORD_RE.fullmatch, words) if m]
+    return [w for w in words if not _LIMIT_WORD_RE.fullmatch(w)], int(found[-1][1]) if found else None
+
+
 def _matching_uuids(words):
     """(The UUIDs of the tasks that match a filter, whatever their status, or None if it failed; task's result)."""
     r = run_task_command(['task', 'rc.context=none', 'rc.verbose=nothing', '_uuids', '('] + words + [')'], readonly=True)
@@ -1049,13 +1059,13 @@ def _matching_uuids(words):
 
 def _filtered_export(words, args):
     """`task <args> export`, args being tw-web's own terms, and a function that keeps the tasks `words` matches."""
-    uuids = None
+    uuids, (words, limit) = None, _split_limit(words)
     if words:
         uuids, r = _matching_uuids(words)
         if uuids is None:
             return r, None
     return (run_task_command(['task'] + args + ['export'], readonly=True),
-            lambda tasks: tasks if uuids is None else [t for t in tasks if t['uuid'] in uuids])
+            lambda tasks: [t for t in tasks if uuids is None or t['uuid'] in uuids][:limit])
 
 
 def _task_filter_args(params, pending_with_waiting=False):
@@ -2994,7 +3004,7 @@ def dash_match():
     Status isn't part of it: the page shows them all."""
     raw = request.args.get('rawfilter', '').strip()
     try:
-        terms = _filter_words(raw) if raw else _context_words(request.args)
+        terms = _split_limit(_filter_words(raw) if raw else _context_words(request.args))[0]
     except ValueError as e:
         return jsonify({'success': False, 'error': f'Invalid filter: {e}'}), 400
     if not terms:

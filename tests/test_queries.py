@@ -108,3 +108,17 @@ def test_a_filter_never_runs_a_command(client, app_module, tmp_path, monkeypatch
 def test_a_filter_cant_change_settings(client, captured, url, raw):
     r = client.get(url, query_string={'rawfilter': raw})
     assert r.status_code == 400 and "can't change settings" in r.get_json()['error'] and not captured
+
+
+@pytest.mark.parametrize('raw,n', [('limit:2', 2), ('lim:1', 1), ('project:p limit:2', 2), ('project:q limit:2', 1), ('limit:9', 4)])
+def test_a_limit_counts_what_the_status_buttons_leave(client, app_module, tmp_path, monkeypatch, raw, n):
+    import json
+    (tmp_path / 'rc').write_text(f'data.location={tmp_path}\n')
+    monkeypatch.setitem(app_module._TW_ENV, 'TASKRC', str(tmp_path / 'rc'))
+    monkeypatch.setitem(app_module._TW_ENV, 'TASKDATA', str(tmp_path))
+    task = lambda i, status, project: json.dumps({'uuid': f'{i:08d}-0000-4000-8000-000000000000', 'description': 'x', 'status': status,
+                                                  'project': project, 'entry': '20261226T100000Z', 'end': '20261226T100000Z'}) + '\n'
+    (tmp_path / 'pending.data').write_text(''.join(task(i, 'pending', 'p') for i in range(6)))
+    (tmp_path / 'completed.data').write_text(''.join(task(i, 'completed', 'q' if i == 9 else 'p') for i in range(6, 10)))
+    got = client.get('/api/tasks', query_string={'status': 'completed', 'rawfilter': raw}).get_json()['tasks']
+    assert len(got) == n and {t['status'] for t in got} == {'completed'}
