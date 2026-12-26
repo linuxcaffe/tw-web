@@ -19,7 +19,7 @@ Without `tw`, or with one that's too old, it shows the line that installs it.
 | ? | installed, but not in the registry |
 
 Click a name for its description, versions, files, links and buttons, and again, or anywhere in the box, to close it.
-**README** opens here when the app is installed, and on GitHub when it isn't.
+**README** opens here when the app is installed, and on GitHub when it isn't. **← Apps** above it comes back to this list.
 
 Offline, only what's installed is listed.
 

@@ -307,9 +307,9 @@
             data = { success: false, error: "tw-web server isn't answering" };
         }
         if (seq !== showPage.seq) return;
-        const back = make('a', 'help-back', '← Back');
+        const back = make('a', 'help-back', '← Apps');
         back.href = './';
-        back.addEventListener('click', e => { e.preventDefault(); window.twNav.leaveHelp(); });
+        back.addEventListener('click', e => { e.preventDefault(); window.twNav.leaveHelp('?apps=' + encodeURIComponent(name)); });
         el.page.replaceChildren(back, data.success ? renderReadme(name, data.repo, data.markdown)
                                                    : make('p', 'help-error', data.error || 'No README here for that app'));
         const target = anchor && document.getElementById(anchor);

@@ -109,6 +109,11 @@ check(async pg => {
     expect(!md.links.some(h => /script:/i.test(h || '')), 'a script link: ' + md.links);
     expect(!outside.length, 'loaded from outside: ' + outside);
     if (process.env.SHOT) await pg.screenshot({ path: process.env.SHOT.replace('.png', '-readme.png') });
+    // Back: the Apps list again, open at that app; a reload doesn't open it again
     await pg.click('.help-back');
-    await pg.waitForSelector('.task-card');
+    await pg.waitForSelector('#tw-side-menu.open .tw-app-box', { timeout: 8000 });
+    expect(await pg.$eval('.tw-app-row[aria-expanded="true"]', e => /alpha/.test(e.innerText)), 'Back: not at the app');
+    expect(!/apps=/.test(pg.url()), 'Back left its mark in the address: ' + pg.url());
+    await pg.click('#tw-panel-back');
+    expect(await pg.isVisible('.tw-menu-item[data-menu="apps"]'), 'the panel goes back to the menu');
 });

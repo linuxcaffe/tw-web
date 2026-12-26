@@ -1336,6 +1336,15 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 setTimeout(() => document.dispatchEvent(new CustomEvent('tw-open-add')), 300));
         }
 
+        // ?apps=<name> (Back from an app's README): Menu → Apps again, open at that app
+        const appsAt = ON_LAYER ? null : new URLSearchParams(location.search).get('apps');
+        if (appsAt !== null) {
+            const q = new URLSearchParams(location.search);
+            q.delete('apps');
+            history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+            window.addEventListener('load', () => { openMenu(); openAppsPanel(appsAt); });
+        }
+
         // Count + add area → open add dialog; a double tap is one tap (the editor also
         // ignores an Add while one is open or opening)
         let _addTapAt = 0;
@@ -1649,7 +1658,8 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 (a.installed ? act('-r', 'Remove') : ''));
     }
 
-    async function openAppsPanel() {
+    // name: the app whose box to open (a README's Back)
+    async function openAppsPanel(name) {
         openPanel('Apps');
         const body = panelBody();
         const view = body.appendChild(document.createElement('div'));   // gone when another panel opens
@@ -1704,6 +1714,8 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             closePanel();       // the list is read again when it's next opened
             openPty(`${flag} ${a.name}`, { kind: 'tw', autoClose: false });
         });
+        const at = name ? d.apps.findIndex(a => a.name === name) : -1;
+        if (at >= 0) view.querySelector(`.tw-app-row[data-app="${at}"]`).click();
     }
 
     // ── Terminal launch ───────────────────────────────────────────────────────
