@@ -40,7 +40,7 @@ check(async pg => {
         await pg.click('#dash-earlier'); await pg.waitForSelector('#dash-pastbar', { state: 'visible' });
         expect(await tile(1) === open, 'three days ago: ' + await tile(1));
         await pg.click('#dash-earlier');
-        await pg.waitForFunction(n => Number(document.querySelector('#dash-tiles .dash-value').textContent) === n, then);
+        await pg.waitForFunction(n => Number(document.querySelector('#dash-tiles .dash-value')?.textContent) === n, then);
         expect(/as of/.test(await pg.textContent('#dash-recentTitle')), 'the lists say which day');
         await pg.evaluate(() => scrollTo(0, 1e5));
         const at = await pg.evaluate(() => [document.querySelector('#dash-pastbar').getBoundingClientRect().top, document.querySelector('#tw-nav-bar').getBoundingClientRect().bottom]);
@@ -49,7 +49,7 @@ check(async pg => {
         expect(await tile(1) === open + 1, 'back to now');
 
         // the nav bar's filters: project in the page, the command bar's by task, on past days too
-        const shows = n => pg.waitForFunction(n => Number(document.querySelector('#dash-tiles .dash-value').textContent) === n, n, { timeout: 8000 });
+        const shows = n => pg.waitForFunction(n => Number(document.querySelector('#dash-tiles .dash-value')?.textContent) === n, n, { timeout: 8000 });
         await pg.fill('#tw-project-input', 'dash'); await shows(1);
         await pg.fill('#tw-project-input', ''); await shows(open + 1);
         await pg.evaluate(() => twNav.setRawFilter('project:dash')); await shows(1);
