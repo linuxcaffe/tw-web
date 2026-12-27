@@ -215,9 +215,8 @@ class TaskCardManager {
             'rtype','ranchor','rlast','rwait','rscheduled','runtil',
         ]);
         const date = (s, yr) => {
-            const m = String(s).match(/^(\d{4})(\d{2})(\d{2})/);
-            return m ? new Date(+m[1], +m[2]-1, +m[3])
-                           .toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(yr ? { year: 'numeric' } : {}) })
+            const d = this._when(s);
+            return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(yr ? { year: 'numeric' } : {}) })
                      : String(s);
         };
 
@@ -263,6 +262,12 @@ class TaskCardManager {
         return parts.join(', ');
     }
 
+    // A task date (20260425T120000Z, UTC) as a Date, whose local day is the one to show; null if it isn't one
+    _when(s) {
+        const m = String(s).match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+        return m && new Date(Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]));
+    }
+
     _fmtVal(v) {
         const s = String(v);
         // TW date: 20260425T120000Z
@@ -291,9 +296,9 @@ class TaskCardManager {
 
     _sched(scheduled) {
         if (!scheduled) return '';
-        const m = scheduled.match(/^(\d{4})(\d{2})(\d{2})/);
-        if (!m) return '';
-        const lbl = new Date(+m[1], +m[2]-1, +m[3]).toLocaleDateString(undefined, {month:'short', day:'numeric'});
+        const d = this._when(scheduled);
+        if (!d) return '';
+        const lbl = d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
         return `<span class="card-sched">${lbl}</span>`;
     }
 
