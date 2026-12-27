@@ -56,15 +56,20 @@ const line = (t, when) => JSON.stringify({ description: t.description, ...Object
     const FILES = { list: '', kanban: 'kanban.html', agenda: 'agenda.html', calendar: 'calendar-planner.html', month: 'calendar-planner.html?view=month', dashboard: 'dashboard.html', history: 'history.html' };
     const b = await playwright().chromium.launch();
     for (const view of VIEWS.length ? VIEWS : Object.keys(FILES)) {
-        const [name, size] = view.split('@'), [width, height] = (size || '1180x800').split('x').map(Number);
-        if (!(name in FILES) || !width) throw new Error('no such view: ' + view);
+        const [what, size] = view.split('@'), [name, look] = what.split(':'), [width, height] = (size || '1180x800').split('x').map(Number);
+        if (!(name in FILES) || !width || ![undefined, 'lines', 'mix'].includes(look)) throw new Error('no such view: ' + view);
         const p = await (await b.newContext({ viewport: { width, height: height || 800 }, deviceScaleFactor: 2, locale: 'en-US' })).newPage();
+        await p.addInitScript(look => {                   // tasks as cards, as lines, or (Kanban) some lanes of each
+            if (!look) return;
+            localStorage.setItem('tw-view-mode', 'list');
+            for (const lane of look === 'mix' ? ['backlog', 'done'] : ['', 'backlog', 'todo', 'started', 'review', 'done']) localStorage.setItem('tw-kb-view-' + lane, 'list');
+        }, look);
         await p.goto(B + '/' + FILES[name]); await p.waitForSelector('#tw-nav-bar'); await p.waitForLoadState('load');
         if (name === 'dashboard') for (const [part, state] of [['#dash-nag', 'visible'], ['#dash-events', 'visible'], ['.trend', 'attached'], ['#dash-time:not(.busy)', 'attached']]) await p.waitForSelector(part, { state });
         await p.waitForTimeout(1500);
         // the scratch server's own "TASKRC override" notice
         await p.addStyleTag({ content: '#notification, .notification, .tw-toast { display: none !important; }' });
-        const file = path.join(OUT, name + (size ? '-' + size : '') + '.png');
+        const file = path.join(OUT, name + (look ? '-' + look : '') + (size ? '-' + size : '') + '.png');
         await p.screenshot({ path: file, fullPage: height === 0 }); console.log(file);
     }
     await b.close();
