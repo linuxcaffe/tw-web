@@ -1,9 +1,9 @@
-# Environnements virtuels
+# Virtual environments
 venv/
 venv/*
 ENV/
 
-# Fichiers de configuration locaux
+# Local configuration
 *.code-workspace
 .env
 .env.local
@@ -11,17 +11,13 @@ ENV/
 .env.test.local
 .env.production.local
 
-# Dossiers de dépendances
+# Dependencies
 node_modules/
 __pycache__/
 *.py[cod]
 *$py.class
 
-#Documentation
-relevant_documentation/
-docs/tui-calendar/
-
-# Fichiers de cache et logs
+# Caches and logs
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -30,21 +26,21 @@ yarn-error.log*
 .coverage
 htmlcov/
 
-# Dossiers de build et distribution
+# Build output
 build/
 dist/
 *.egg-info/
 
-# Fichiers de test et couverture
+# Test coverage
 coverage/
 .nyc_output/
 .coveragerc
 
-# Fichiers Playwright
+# Playwright
 playwright-report/
 test-results/
 
-# Fichiers temporaires
+# Temporary files
 *~
 *.swp
 *.swo
@@ -55,7 +51,7 @@ test-results/
 *.sublime-workspace
 *.sublime-project
 
-# Fichiers de débogage
+# Debug files
 command.debug
 _*
 !docs/help/**/_*.md

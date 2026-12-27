@@ -1,7 +1,7 @@
 {
-  "name": "webtaskmanager",
+  "name": "tw-web",
   "version": "2.2.0",
-  "description": "A responsive web interface for TaskWarrior that runs locally on both desktop (Ubuntu) and mobile (Android with Termux).",
+  "description": "A web and phone app for Taskwarrior 2.6.2",
   "main": "main.js",
   "scripts": {
     "test": "python3 -m pytest -q tests/",
@@ -9,7 +9,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "@codemirror/commands": "^6.10.3",
     "@codemirror/state": "^6.6.0",
@@ -18,11 +18,5 @@
     "@rollup/plugin-node-resolve": "^16.0.3",
     "codemirror": "^6.0.2",
     "rollup": "^2.80.0"
-  },
-  "dependencies": {
-    "@toast-ui/calendar": "^2.0.1",
-    "tui-code-snippet": "^2.3.3",
-    "tui-date-picker": "^4.3.3",
-    "tui-time-picker": "^2.1.6"
   }
 }

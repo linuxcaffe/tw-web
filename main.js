@@ -392,8 +392,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // The List's editor (a global, as on the other pages)
     taskEditor = new TaskEditor({
         showAllFields: true,
-        priorityFormat: 'letters',
-        language: 'en',
         modalId: 'unified-task-editor',
         onSaveSuccess: (task, isEdit) => app.handleTaskSaveSuccess(task, isEdit),
         onLogSuccess: () => app.showNotification('Task logged', 'success'),

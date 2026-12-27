@@ -51,8 +51,6 @@ const kbCardManager = new TaskCardManager(new TaskActionHandler({
 document.addEventListener('DOMContentLoaded', () => {
     taskEditor = new TaskEditor({
         showAllFields:  true,
-        priorityFormat: 'letters',
-        language:       'en',
         modalId:        'unified-task-editor',
         onSaveSuccess:  () => kbReload(true),
         onSaveError:    (err) => document.dispatchEvent(new CustomEvent('tw-show-notification',

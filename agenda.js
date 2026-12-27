@@ -8,8 +8,6 @@ let _agendaCfg = null;    // /api/config, once per page: cal_holidays, agenda_ho
 document.addEventListener('DOMContentLoaded', () => {
     taskEditor = new TaskEditor({
         showAllFields: true,
-        priorityFormat: 'letters',
-        language: 'en',
         modalId: 'unified-task-editor',
         onSaveSuccess: () => loadAgenda(),
         onLogSuccess:  () => showNotification('Task logged', 'success'),

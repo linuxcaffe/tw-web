@@ -70,8 +70,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     _step('TaskEditor', () => {
         taskEditor = new TaskEditor({
             showAllFields:  true,
-            priorityFormat: 'letters',
-            language:       'en',
             modalId:        'unified-task-editor',
             onSaveSuccess:  () => loadTasks(),
             onLogSuccess:   () => showCalNotification('Task logged', 'success'),

@@ -7,8 +7,6 @@ class TaskEditor {
         this.options = {
             // Defaults
             showAllFields: true,
-            priorityFormat: 'letters', // 'letters' (H/M/L) ou 'words' (high/medium/low)
-            language: 'en', // 'en' or 'fr'
             modalId: 'task-editor-modal',
             ...options
         };
@@ -74,13 +72,13 @@ class TaskEditor {
             
             this.template = tempDiv.querySelector('#task-editor-modal');
             if (!this.template) {
-                console.error('Template task-editor-modal non trouvé');
+                console.error('Template task-editor-modal not found');
                 return;
             }
             
             document.body.appendChild(this.template);
         } catch (error) {
-            console.error('Erreur lors du chargement du template:', error);
+            console.error('Could not load the editor template:', error);
         }
     }
     
@@ -101,7 +99,6 @@ class TaskEditor {
     
     populateTemplate() {
         const texts = this.getTexts();
-        const priorityOptions = this.getPriorityOptions();
         
         // Text slots
         const slots = {
@@ -129,8 +126,6 @@ class TaskEditor {
             }
         });
         
-        // Priority is now a plain text input — no options to populate
-        
         // Show or hide the extended fields
         this.toggleExtendedFields(this.options.showAllFields);
     }
@@ -144,59 +139,23 @@ class TaskEditor {
     }
     
     getTexts() {
-        if (this.options.language === 'fr') {
-            return {
-                addTask: 'Ajouter une tâche',
-                editTask: 'Modifier la tâche',
-                description: 'Description',
-                tags: 'Tags',
-                tagsPlaceholder: 'Tags séparés par des virgules',
-                project: 'Projet',
-                projectPlaceholder: 'Nom du projet',
-                priority: 'Priorité',
-                noPriority: 'Aucune',
-                duration: 'Durée',
-                durationPlaceholder: 'ex: 30min, 1h30m, 2d',
-                dueDate: 'Date d\'échéance',
-                scheduled: 'Planifié',
-                save: 'Sauvegarder',
-                cancel: 'Annuler'
-            };
-        } else {
-            return {
-                addTask: 'Add Task',
-                editTask: 'Edit Task',
-                description: 'Description',
-                tags: 'Tags',
-                tagsPlaceholder: 'Comma-separated tags',
-                project: 'Project',
-                projectPlaceholder: 'Project name',
-                priority: 'Priority',
-                noPriority: 'None',
-                duration: 'Duration',
-                durationPlaceholder: 'e.g., 30min, 1h30m, 2d',
-                dueDate: 'Due Date',
-                scheduled: 'Scheduled',
-                save: 'Save Changes',
-                cancel: 'Cancel'
-            };
-        }
-    }
-    
-    getPriorityOptions() {
-        if (this.options.priorityFormat === 'letters') {
-            return [
-                { value: 'H', label: this.options.language === 'fr' ? 'Élevée' : 'High' },
-                { value: 'M', label: this.options.language === 'fr' ? 'Moyenne' : 'Medium' },
-                { value: 'L', label: this.options.language === 'fr' ? 'Faible' : 'Low' }
-            ];
-        } else {
-            return [
-                { value: 'high', label: this.options.language === 'fr' ? 'Élevée' : 'High' },
-                { value: 'medium', label: this.options.language === 'fr' ? 'Moyenne' : 'Medium' },
-                { value: 'low', label: this.options.language === 'fr' ? 'Faible' : 'Low' }
-            ];
-        }
+        return {
+            addTask: 'Add Task',
+            editTask: 'Edit Task',
+            description: 'Description',
+            tags: 'Tags',
+            tagsPlaceholder: 'Comma-separated tags',
+            project: 'Project',
+            projectPlaceholder: 'Project name',
+            priority: 'Priority',
+            noPriority: 'None',
+            duration: 'Duration',
+            durationPlaceholder: 'e.g., 30min, 1h30m, 2d',
+            dueDate: 'Due Date',
+            scheduled: 'Scheduled',
+            save: 'Save Changes',
+            cancel: 'Cancel'
+        };
     }
     
     bindEvents() {

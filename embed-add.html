@@ -44,8 +44,6 @@ function showError(text) {
 const embedEditor = new TaskEditor({
     modalId: 'embed-task-editor',
     showAllFields: true,
-    priorityFormat: 'letters',
-    language: 'en',
     onSaveSuccess: (task, isEdit) => tell({ type: isEdit ? 'tw-task-saved' : 'tw-task-added',
                                             uuid: task && task.uuid, description: task && task.description }),
     // A logged task is one added already completed: it gets its note too (djp)
