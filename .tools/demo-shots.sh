@@ -3,7 +3,7 @@
 # Starts a scratch server for this folder (.tools/scratch-server.sh), fills it with an invented household
 # (.tools/demo-shots.cjs: 25 open tasks, half a year of finished ones, 13 weeks of history, a nag, holidays and
 # moon phases, all relative to today), takes the pictures, and removes everything again.
-#   .tools/demo-shots.sh OUT [VIEW[@WxH]…]      VIEW: list kanban agenda calendar dashboard history
+#   .tools/demo-shots.sh OUT [VIEW[@WxH]…]      VIEW: list kanban agenda calendar month dashboard history
 #   .tools/demo-shots.sh /tmp/shots dashboard list@390x844
 # Without views: every one, 1180x800. A height of 0 is the whole page. Look at a picture before you publish it;
 # for images/: pngquant --quality 80-98 -o images/NAME.png OUT/NAME.png

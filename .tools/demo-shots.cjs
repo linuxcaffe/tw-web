@@ -10,16 +10,16 @@ let k = 0; const id = () => `${String(++k).padStart(8, '0')}-1111-4222-8333-4444
 const all = [];
 const add = (description, project, entry, x = {}) => all.push({ uuid: id(), description, project, entry: now - entry * DAY, ...x });
 // still open
-[['renew the library card', 'home', 12, { due: at(-2) }], ['fix the dripping kitchen tap', 'home.repairs', 30, { due: at(-1) }],
- ['book the band rehearsal room', 'band', 6, { due: at(1), priority: 'H', tags: ['call'] }], ['water the ferns', 'garden', 3, { due: at(2) }],
- ['send the choir newsletter', 'choir', 8, { due: at(3) }], ['order seed catalogues', 'garden', 15, { due: at(5), tags: ['online'] }],
- ['return the borrowed ladder', 'home', 9, { due: at(6) }],
- ['learn the bridge of the new song', 'band', 20, { scheduled: at(1, 19), state: 'started', start: now - 36e5 }], ['sand the garden bench', 'garden', 64, { state: 'todo', tags: ['outside'] }], ['label the spice jars', 'home', 120],
- ['sort the photo boxes', 'home', 210], ['plan the spring hike', 'travel', 26, { state: 'backlog', priority: 'L' }], ['compare train passes', 'travel', 4],
- ['restring the old guitar', 'band', 48], ['write the bike co-op handout', 'bikes', 11, { state: 'review', scheduled: at(2, 10), priority: 'M' }], ['true the rear wheel', 'bikes', 2, { state: 'todo', scheduled: at(0, 20) }],
- ['descale the kettle', 'home', 5], ['build a cold frame', 'garden', 95], ['prune the apple tree', 'garden', 18],
- ['find a taller bookshelf', 'home', 75], ['scan the recipe cards', 'home', 400], ['try the sourdough again', 'kitchen', 7],
- ['swap the pantry light', 'home.repairs', 33], ['draft the setlist', 'band', 1.2, { state: 'todo', tags: ['next'] }], ['pick a novel for book club', 'reading', 0.4]]
+[['renew the library card', 'home', 12, { due: at(-2), priority: 'H', state: 'todo' }], ['fix the dripping kitchen tap', 'home.repairs', 30, { due: at(-1), priority: 'M', state: 'review', tags: ['tools'] }],
+ ['book the band rehearsal room', 'band', 6, { due: at(1), priority: 'H', tags: ['call'] }], ['water the ferns', 'garden', 3, { due: at(2), tags: ['weekly'] }],
+ ['send the choir newsletter', 'choir', 8, { due: at(3), priority: 'M', state: 'review', tags: ['online'] }], ['order seed catalogues', 'garden', 15, { due: at(5), tags: ['online'] }],
+ ['return the borrowed ladder', 'home', 9, { due: at(6), tags: ['errand'] }],
+ ['learn the bridge of the new song', 'band', 20, { scheduled: at(1, 19), state: 'started', start: now - 36e5 }], ['sand the garden bench', 'garden', 64, { state: 'todo', tags: ['outside'] }], ['label the spice jars', 'home', 120, { state: 'backlog' }],
+ ['sort the photo boxes', 'home', 210, { state: 'backlog', scheduled: at(15, 14) }], ['plan the spring hike', 'travel', 26, { state: 'backlog', priority: 'L' }], ['compare train passes', 'travel', 4, { priority: 'M', scheduled: at(4, 11), tags: ['online'] }],
+ ['restring the old guitar', 'band', 48, { state: 'todo', scheduled: at(-4, 15), tags: ['tools'] }], ['write the bike co-op handout', 'bikes', 11, { state: 'review', scheduled: at(2, 10), priority: 'M' }], ['true the rear wheel', 'bikes', 2, { state: 'todo', scheduled: at(0, 20) }],
+ ['descale the kettle', 'home', 5, { scheduled: at(-9, 9) }], ['build a cold frame', 'garden', 95, { state: 'backlog', priority: 'L', tags: ['outside'] }], ['prune the apple tree', 'garden', 18, { priority: 'M', scheduled: at(9, 13), tags: ['outside'] }],
+ ['find a taller bookshelf', 'home', 75, { tags: ['errand'] }], ['scan the recipe cards', 'home', 400, { state: 'backlog' }], ['try the sourdough again', 'kitchen', 7, { state: 'started', start: now - 5 * 36e5, scheduled: at(0, 9), tags: ['weekend'] }],
+ ['swap the pantry light', 'home.repairs', 33, { state: 'todo', due: at(12), tags: ['errand'] }], ['draft the setlist', 'band', 1.2, { state: 'todo', tags: ['next'] }], ['pick a novel for book club', 'reading', 0.4, { scheduled: at(-2, 20) }]]
     .forEach(a => add(...a));
 // done over the last 13 weeks
 const things = { home: ['clean the gutters', 'tidy the hall closet', 'test the smoke alarm', 'hang the coat hooks'], garden: ['turn the compost', 'plant the tulip bulbs', 'mend the shed door', 'rake the leaves'], band: ['fix the amp', 'print the posters', 'mix the demo', 'tune the piano'],
@@ -53,7 +53,7 @@ const line = (t, when) => JSON.stringify({ description: t.description, ...Object
     for (const d of ['config', 'scripts']) fs.mkdirSync(path.join(data, d), { recursive: true });
     fs.copyFileSync(path.join(__dirname, '../tests/fixtures/tw_condition_lib.py'), path.join(data, 'scripts/tw_condition_lib.py'));
     fs.writeFileSync(path.join(data, 'config/smart-nag.rc'), 'condition.late.filter = +PENDING due.before:today\ncondition.late.msg = task <id> "<description>" is <due.age> overdue!\ncondition.late.sort = due+\n');
-    const FILES = { list: '', kanban: 'kanban.html', agenda: 'agenda.html', calendar: 'calendar-planner.html', dashboard: 'dashboard.html', history: 'history.html' };
+    const FILES = { list: '', kanban: 'kanban.html', agenda: 'agenda.html', calendar: 'calendar-planner.html', month: 'calendar-planner.html?view=month', dashboard: 'dashboard.html', history: 'history.html' };
     const b = await playwright().chromium.launch();
     for (const view of VIEWS.length ? VIEWS : Object.keys(FILES)) {
         const [name, size] = view.split('@'), [width, height] = (size || '1180x800').split('x').map(Number);
