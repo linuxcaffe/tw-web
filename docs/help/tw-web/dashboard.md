@@ -9,6 +9,8 @@ summary: "What's open, overdue and done at a glance, now or on any past day"
 It only shows; nothing on this page changes a task.
 It follows along: a change made anywhere, in a terminal or by a sync, appears within a few seconds. Click **Taskwarrior** again to refresh it yourself.
 
+![the Dashboard with made-up tasks: the most pressing one, totals, coming holidays and moon phases, what's due, the latest changes, and open tasks over time](../../../images/dashboard.png)
+
 The nav bar works as in the other views: a context, a project, tags, or a filter in the command bar narrows everything on the page.
 The contexts stay in sight as you scroll.
 There are no status buttons, since the page shows every status.

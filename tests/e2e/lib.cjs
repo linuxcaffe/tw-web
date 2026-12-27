@@ -145,4 +145,4 @@ function check(fn) {
         });
 }
 
-module.exports = { check, expect, task, exportOne, B, sleep, cardTexts, withHolidays, withRecurrence };
+module.exports = { check, expect, task, exportOne, B, sleep, cardTexts, withHolidays, withRecurrence, guard, playwright: loadPlaywright };

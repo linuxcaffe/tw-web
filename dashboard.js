@@ -390,7 +390,7 @@
         $('then').textContent = `Of the ${plural(then.length, 'task')} open then, you've since completed ${n.completed} and deleted ${n.deleted}, and ${n.open} ${n.open === 1 ? 'is' : 'are'} still open`
           + (n.gone ? `; ${n.gone} ${n.gone === 1 ? 'is' : 'are'} no longer in your files.` : '.')
           + (past.same ? '' : ` Nothing was recorded that day, so this is how things stood on ${long(midnight(past.day))}.`);
-      } else $('then').textContent = 'Drag the slider or click the chart to see everything below as it was on that day.';
+      } else $('then').textContent = 'Drag the slider or click the chart to see the whole page as it was on that day.';
 
       const W = Math.max(280, $('timeline').clientWidth), H = 130, L = 34, R = 12, T = 10, B = 22, base = H - B;
       const max = Math.max(1, ...pts.map(p => p.n)), step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find(s => max / s <= 3) || max, top = Math.ceil(max / step) * step;

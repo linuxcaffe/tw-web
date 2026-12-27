@@ -30,6 +30,8 @@ More: [Calendar](https://github.com/user-attachments/assets/fbef8a5c-875c-4ee0-a
 ## TL;DR
 
 - **Four views** — List, Kanban, Agenda, and Calendar — all driven by the same live task data
+- **A Dashboard** — what needs you most, what's overdue and coming up, what got done; now, or on any past day
+- **History** — every change to your tasks: when, by whom, on which device
 - **Powerful filter bar** — description, priority, project, and tags inputs with full Taskwarrior modifier syntax (`.is:`, `.not:`, `.any:`, `>`, etc.)
 - **Command bar** — type any `task` command or filter expression; commands open in an inline PTY terminal so hooks, confirmations, and interactive prompts all work naturally
 - **Hook-aware** — interactive hooks (subtask prompts, hledger-add, etc.) open a live terminal pane instead of hanging or silently failing
@@ -303,6 +305,24 @@ uda.priority.values=1,2,H,3,4,M,,5,6,L
 | Kanban | `/kanban.html` | Tasks as cards in `state` UDA columns |
 | Agenda | `/agenda.html` | Scheduled and due tasks in chronological order; holidays on the date lines, with a line of their own up to 30 days ahead (Settings) |
 | Calendar | `/calendar-planner.html` | Day/week/month views; drag tasks onto dates and times; a cyan stripe in the time column marks sunrise to sunset; holidays as amber all-day bars, your own events (tw-events) in green, the moon's phases, the seasons and the clock changes as a mark at their time |
+
+### Dashboard
+
+![the Dashboard with made-up tasks: the most pressing one, totals, coming holidays and moon phases, what's due, the latest changes, and open tasks over time](images/dashboard.png)
+
+Click **Taskwarrior** in the nav bar (**Task** on a phone), or Menu → **Dashboard**. It updates by itself when a task changes, and never changes one.
+
+- **It follows your contexts and filters**, and its totals, bars and task names open the List at the tasks they stand for.
+- **The nag**, the one line at the top, names the task that most needs you, by your own rules in [smart-nag](https://github.com/linuxcaffe/tw-smart-nag-hook).
+- **Coming up** is the next 30 days of holidays, moon phases and your own events, from [tw-events](https://github.com/linuxcaffe/tw-events).
+- **Any past day:** drag the slider under *Open tasks over time*, or press Play, and the whole page shows your tasks as they were then. It reads the record [gittw](https://github.com/linuxcaffe/gittw) keeps.
+- **Your own panels**, each a title and a Taskwarrior filter, go in `~/.task/config/dashboard.rc`; **Arrange** changes the order on each device.
+
+[tw-dash](https://github.com/linuxcaffe/tw-dash) shows the same in a terminal, from the same file: `tw -I dash`, then `tw dash`. More in the help: [Dashboard](docs/help/tw-web/dashboard.md).
+
+### History
+
+Menu → **History** lists the latest changes to your tasks, newest first: when, by which user, on which station, and what changed. Look up one task, or any filter (`project:home +roof`), or one person or device. A task's card has a **history** link to its own. It needs gittw 0.6.0 or later. More in the help: [History](docs/help/tw-web/history.md).
 
 ### Holidays
 
