@@ -1353,6 +1353,8 @@ body.kanban-page .app-container { flex: 1; min-height: 0; display: flex; flex-di
     touch-action: pan-y pinch-zoom;   /* a sideways swipe is kanban.js's: it changes the lane */
 }
 
+.kb-load-error { flex: 1; align-self: flex-start; margin: 0; overflow-wrap: anywhere; }
+
 @media (max-width: 768px) {   /* bp: phone */
     .kb-board { padding: 0; gap: 4px; }   /* the lane reaches both edges, like the List's cards */
     .kb-board .kb-col, .kb-board .kb-col-hdr { border-radius: 0; }

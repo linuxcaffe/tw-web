@@ -100,6 +100,9 @@ async function kbReload(preserveView = false) {
             // a reload keeps as many Done cards as were loaded, so its scroll survives
             _kbFetchDone(0, Math.max(KB_DONE_PAGE, kbDoneTasks.length)),
         ]);
+        // Tasks that can't be read (a damaged data file): say so. Empty lanes would say there are none
+        const failed = [swimData, doneData].find(d => !d.success && d.error);
+        if (failed) return _kbShowError(failed.error);
         kbColumns       = colsData.columns    || [];
         kbAllTasks      = swimData.tasks      || [];
         kbManualOrder   = orderData.order     || {};
@@ -130,6 +133,19 @@ async function kbReload(preserveView = false) {
         document.dispatchEvent(new CustomEvent('tw-show-notification',
             { detail: { message: 'Failed to load kanban', type: 'error' } }));
     }
+}
+
+function _kbShowError(text) {
+    const box = document.createElement('div');
+    box.className = 'error-message kb-load-error';
+    box.setAttribute('role', 'alert');
+    box.textContent = text;
+    kbAllTasks = [];
+    kbDoneTasks = [];
+    kbDoneTotal = 0;
+    kbGrandTotal = null;
+    document.getElementById('kb-board').replaceChildren(box);
+    _kbSetCount();
 }
 
 // ── Lanes ─────────────────────────────────────────────────────────────────────

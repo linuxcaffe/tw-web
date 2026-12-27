@@ -609,6 +609,12 @@ _data_lock = _RWLock()
 # stderr (CONVENTIONS §2). It means tw_needs_pty without a cmd; _hook_signals reads both.
 TW_INTERACTIVE_MARKER = 'TW_INTERACTIVE_REQUIRED'
 
+def _read_json(text):
+    """What task (or another program) printed. It writes an ESC or a BEL in a description as it is, which strict JSON
+    refuses: one pasted colour code, and no page had any tasks. jsonify escapes them on the way out."""
+    return json.loads(text, strict=False)
+
+
 def run_task_command(args, readonly=False, extra_overrides=None, extra_env=None):
     """Execute a TaskWarrior command and return the result.
     args must be a list, e.g. ['task', 'status:pending', 'export'].
@@ -1002,7 +1008,7 @@ def get_dated_tasks():
     result, keep = _filtered_export(words, args + ['(', 'scheduled.any:', 'or', 'due.any:', 'or', 'wait.any:', 'or', 'until.any:', ')'])
     if result['success']:
         try:
-            return jsonify({'success': True, 'data': keep(json.loads(result['stdout']))})
+            return jsonify({'success': True, 'data': keep(_read_json(result['stdout']))})
         except json.JSONDecodeError as e:
             return jsonify({'success': False, 'error': f'JSON decode error: {str(e)}'}), 500
     return jsonify({'success': False, 'error': _task_error('Failed to retrieve dated tasks', result),
@@ -1173,7 +1179,7 @@ def get_tasks():
 
     if result['success']:
         try:
-            tasks = keep(json.loads(result['stdout']))
+            tasks = keep(_read_json(result['stdout']))
             warnings = [l for l in result['stderr'].splitlines() if l.strip()]
             if request.args.get('sort') == 'end':   # the Kanban Done lane: newest first
                 tasks.sort(key=lambda x: x.get('end', ''), reverse=True)
@@ -1278,7 +1284,7 @@ def get_tags():
     result = run_task_command(['task', 'rc.context=none', 'status:pending', 'export'], readonly=True)
     if result['success']:
         try:
-            tasks = json.loads(result['stdout'] or '[]')
+            tasks = _read_json(result['stdout'] or '[]')
         except Exception:
             tasks = []
         counts = {}
@@ -1795,7 +1801,7 @@ def add_bookmark():
 
     export_result = run_task_command(['task', '+LATEST', 'export'], readonly=True)
     try:
-        task = json.loads(export_result['stdout'])[0]
+        task = _read_json(export_result['stdout'])[0]
         return jsonify({'success': True, 'task': task})
     except Exception:
         return jsonify({'success': True})
@@ -1873,7 +1879,7 @@ def _apps():
         return none, 200
     r = run_command([tw, '-l', '--json'], timeout=APPS_TIMEOUT)
     try:
-        d = json.loads(r['stdout']) if r['success'] else None
+        d = _read_json(r['stdout']) if r['success'] else None
     except ValueError:
         d = None
     if not isinstance(d, dict) or not isinstance(d.get('apps'), list):
@@ -2066,7 +2072,7 @@ def _export_one(task_id):
     """The task as it is now, or None (read-only export)."""
     r = run_task_command(['task', task_id, 'export'], readonly=True)
     try:
-        tasks = json.loads(r['stdout']) if r['success'] and r['stdout'].strip() else []
+        tasks = _read_json(r['stdout']) if r['success'] and r['stdout'].strip() else []
     except json.JSONDecodeError:
         tasks = []
     return tasks[0] if tasks else None
@@ -2080,7 +2086,7 @@ def get_task(task_id):
     if not result['success'] or not result['stdout'].strip():
         return jsonify({'success': False, 'error': 'Task not found'}), 404
     try:
-        tasks = json.loads(result['stdout'])
+        tasks = _read_json(result['stdout'])
         if not tasks:
             return jsonify({'success': False, 'error': 'Task not found'}), 404
         return jsonify(tasks[0])
@@ -2145,7 +2151,7 @@ def revert_task(task_id):
         export_result = run_task_command(['task', task_id, 'export'], readonly=True)
         if export_result['success'] and export_result['stdout'].strip():
             try:
-                tasks = json.loads(export_result['stdout'])
+                tasks = _read_json(export_result['stdout'])
                 if tasks:
                     return jsonify({'success': True, 'task': tasks[0], 'warnings': _warnings(result),
                                     **signals})
@@ -2202,7 +2208,7 @@ def _export_one(ref):
     """One task's export by ID or UUID, or None."""
     r = run_task_command(['task', str(ref), 'export'], readonly=True)
     try:
-        found = json.loads(r['stdout']) if r['success'] and r['stdout'].strip() else []
+        found = _read_json(r['stdout']) if r['success'] and r['stdout'].strip() else []
     except json.JSONDecodeError:
         return None
     return found[0] if found else None
@@ -2263,7 +2269,7 @@ def modify_task(task_id):
             terms = _tag_args(tags_add, tags_remove)
             if terms and terms[0].startswith('tags:'):   # a whole list: it needs the tags now
                 current = run_task_command(['task', task_id, 'export'], readonly=True)
-                found = json.loads(current['stdout']) if current['success'] else []
+                found = _read_json(current['stdout']) if current['success'] else []
                 if not found:
                     return jsonify({'success': False, 'message': 'Task not found'}), 404
                 terms = _tag_args(tags_add, tags_remove, found[0].get('tags'))
@@ -2311,7 +2317,7 @@ def modify_task(task_id):
             export_result = run_task_command(['task', task_id, 'export'], readonly=True)
             if export_result['success'] and export_result['stdout'].strip():
                 try:
-                    task = json.loads(export_result['stdout'])
+                    task = _read_json(export_result['stdout'])
                     if task:
                         return jsonify({'success': True, 'message': result['stdout'], 'task': task[0],
                                         'warnings': (_warnings(result) or []) + _recurrence_warning(data.get('r'))
@@ -2573,7 +2579,7 @@ def add_task():
         export_result = run_task_command(['task', '+LATEST', 'export'], readonly=True)
         if export_result['success'] and export_result['stdout'].strip():
             try:
-                task = json.loads(export_result['stdout'])
+                task = _read_json(export_result['stdout'])
                 if task:
                     new_uuid = task[0]['uuid']
                     warnings = (_warnings(create_result) or []) + _recurrence_warning(data.get('r'))
@@ -2644,7 +2650,7 @@ def log_task():
         if len(new) == 1:
             export = run_task_command(['task', f'uuid:{new.pop()}', 'export'], readonly=True)
             try:
-                found = json.loads(export['stdout']) if export['success'] else []
+                found = _read_json(export['stdout']) if export['success'] else []
                 task = found[0] if found else None
             except (json.JSONDecodeError, IndexError, KeyError):
                 task = None
@@ -2739,7 +2745,7 @@ def _gittw_status(gittw, fetch=False):
     else:
         r = run_command(args, timeout=TASK_TIMEOUT, env=_gittw_env())
     try:
-        return json.loads(r['stdout']) if r['success'] else None
+        return _read_json(r['stdout']) if r['success'] else None
     except ValueError:
         return None
 
@@ -2965,7 +2971,7 @@ def task_history():
         lines = said.splitlines()
         return _history_error(lines[-1].removeprefix('gittw: ') if lines else 'gittw history failed', 400)
     try:
-        d = json.loads(r['stdout'])
+        d = _read_json(r['stdout'])
         changes = d['changes']
     except (ValueError, KeyError, TypeError):
         return _history_error('gittw history gave no list', 500)
@@ -3024,7 +3030,7 @@ def dash_nag():
         if uuids is None:
             raise ValueError(_dash_error(r))
         return uuids
-    return jsonify({'success': True, **tw_dash.nags(*rules, json.loads(r['stdout'] or '[]'), matching)})
+    return jsonify({'success': True, **tw_dash.nags(*rules, _read_json(r['stdout'] or '[]'), matching)})
 
 @app.route('/api/dash/match')
 def dash_match():
