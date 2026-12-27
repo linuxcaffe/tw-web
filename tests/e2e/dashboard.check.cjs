@@ -101,18 +101,18 @@ check(async pg => {
 
         // arrange: overdue comes right after the totals; a move is kept; the usual order comes back
         const order = () => pg.$$eval('[data-part]', p => p.map(x => x.dataset.part).join());
-        const usual = 'nag,tiles,due,recent,time,done,projects,ages';
+        const usual = 'nag,tiles,events,due,recent,time,done,projects,ages';
         expect(await order() === usual, 'order: ' + await order());
         await pg.click('#dash-arrange');
         await pg.click('[data-part=ages] .dash-handle button >> nth=0');
-        expect(await order() === 'nag,tiles,due,recent,time,done,ages,projects', 'moved: ' + await order());
+        expect(await order() === 'nag,tiles,events,due,recent,time,done,ages,projects', 'moved: ' + await order());
         const from = await (await pg.$('[data-part=projects] .dash-handle span:nth-child(2)')).boundingBox(), to = await (await pg.$('[data-part=ages] .dash-handle')).boundingBox();
         await pg.mouse.move(from.x + 5, from.y + 5); await pg.mouse.down(); await pg.mouse.move(to.x + 60, to.y + 8, { steps: 12 }); await pg.mouse.move(to.x + 20, to.y + 5, { steps: 5 }); await pg.waitForTimeout(250); await pg.mouse.up();
         await pg.waitForTimeout(250);
         expect(await order() === usual, 'dragged back: ' + await order());
         await pg.click('[data-part=due] .dash-handle button >> nth=1');
         await pg.reload(); await shows(open + 1);
-        expect(await order() === 'nag,tiles,recent,due,time,done,projects,ages', 'kept: ' + await order());
+        expect(await order() === 'nag,tiles,events,recent,due,time,done,projects,ages', 'kept: ' + await order());
         await pg.click('#dash-arrange'); await pg.click('#dash-reset'); await pg.click('#dash-arrange');
         expect(await order() === usual && !(await pg.$('.dash-handle')), 'the usual order');
 
@@ -143,7 +143,7 @@ dashboard.panel.bad.filter = project:x and (
         await pg.click('#dash-today'); await own('mine', 'Mine</b>2');
         fs.rmSync(path.join(data, 'config/dashboard.rc'));
         await pg.reload(); await shows(open + 1); await pg.waitForSelector('.trend');
-        expect(await visible() === usual.replace('nag,', ''), 'without the file, as before: ' + await visible());
+        expect(await visible() === usual.replace('nag,', '').replace('events,', ''), 'without the file, as before: ' + await visible());
 
         // the nag: smart-nag's first pick among what the filters leave, › the next; not on past days; none without smart-nag
         expect(await pg.isHidden('#dash-nag'), 'no nag without smart-nag');

@@ -215,7 +215,34 @@
           el('td', { class: 'nowrap' }, verb(t)), el('td', {}, nameOf(t), t.project ? el('div', { class: 'dash-sub' }, t.project) : ''),
           el('td', { class: 'num' }, ago(when(t.modified)))))));
       fresh = new Set();
-      ownPanels(); nag();
+      ownPanels(); nag(); comingUp();
+    }
+
+    // ── what's coming: the Calendar's layers (holidays, your events, the moon, seasons, clock changes), the ones
+    // Settings → Calendar shows, for 30 days from the day on show. Not tasks: no filter applies ──
+    const COMING = 8;
+    let layersOn = null, comingFor = '';                  // comingFor: the day it was last drawn for
+    async function comingUp() {
+      const from = TW.layers.dayKey(new Date(clock())), to = TW.layers.addDays(from, 30);
+      if (comingFor === from) return;
+      comingFor = from;
+      let found = [];
+      try {
+        layersOn ||= await TW.api.get('api/config');
+        found = await TW.layers.fetch(from, to, layersOn);
+      } catch (e) { console.warn('[dashboard] coming up:', e); }
+      if (comingFor !== from) return;                    // another day is on show by now
+      if (!found.length) comingFor = '';                 // none, or no answer: asked again (answers are kept)
+      const starts = i => i.start < from ? from : i.start, date = k => new Date(+k.slice(0, 4), k.slice(4, 6) - 1, +k.slice(6));
+      found.sort((a, b) => starts(a).localeCompare(starts(b)) || (a.at || 0) - (b.at || 0) || a.title.localeCompare(b.title));
+      const name = k => !past && k === from ? 'Today' : !past && k === TW.layers.addDays(from, 1) ? 'Tomorrow' : fmt(date(k), { weekday: 'short', month: 'short', day: 'numeric' });
+      const sub = text => el('span', { class: 'dash-sub' }, text);
+      $('events').hidden = !found.length;
+      $('coming').replaceChildren(...found.slice(0, COMING).map(i => el('li', {}, sub(name(starts(i)) + ' '),
+        i.icon ? el('span', { 'aria-hidden': 'true' }, i.icon + ' ') : '',
+        el('a', { href: `calendar-planner.html?date=${starts(i)}&view=day`, title: 'This day in the Calendar' }, i.title),
+        i.time ? sub(' ' + i.time) : '', i.end > starts(i) ? sub(` to ${fmt(date(i.end), { month: 'short', day: 'numeric' })}`) : '')),
+        ...(found.length > COMING ? [el('li', {}, sub(`and ${found.length - COMING} more in the next 30 days`))] : []));
     }
 
     // ── your own panels, from dashboard.rc: a title and a filter ──

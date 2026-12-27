@@ -155,7 +155,7 @@ def rc(app_module, monkeypatch, d, text, local=''):
 def test_without_a_file_every_panel_in_the_usual_order(client, app_module, monkeypatch, tmp_path):
     monkeypatch.setattr(app_module, '_task_dir', lambda: tmp_path)
     d = get(client, '/api/dash/settings')[1]
-    assert d['panels'] == ['nag', 'tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages']
+    assert d['panels'] == ['nag', 'tiles', 'events', 'due', 'recent', 'time', 'done', 'projects', 'ages']
     assert d['own'] == {} and d['problems'] == [] and d['range'] == '90'
 
 
@@ -183,7 +183,7 @@ dashboard.panel.done7.limit  = 5
 
 def test_own_panels_come_after_the_changes_unless_placed(client, app_module, monkeypatch, tmp_path):
     rc(app_module, monkeypatch, tmp_path, 'dashboard.panel.a.filter = +x\n')
-    assert get(client, '/api/dash/settings')[1]['panels'][:6] == ['nag', 'tiles', 'due', 'recent', 'a', 'time']
+    assert get(client, '/api/dash/settings')[1]['panels'][:7] == ['nag', 'tiles', 'events', 'due', 'recent', 'a', 'time']
 
 
 @pytest.mark.parametrize('line,said', [

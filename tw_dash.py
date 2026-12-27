@@ -18,7 +18,7 @@ import tw_tasks
 
 FIELDS = ('uuid', 'description', 'status', 'project', 'priority', 'tags', 'entry', 'modified', 'end', 'due', 'wait', 'start')
 MARK = 'dashversion'
-PANELS = ('nag', 'tiles', 'due', 'recent', 'time', 'done', 'projects', 'ages')     # dashboard.html's own, in the usual order
+PANELS = ('nag', 'tiles', 'events', 'due', 'recent', 'time', 'done', 'projects', 'ages')     # dashboard.html's own, in the usual order
 RANGES = ('30', '90', '365', 'all')
 
 
