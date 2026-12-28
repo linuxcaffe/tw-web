@@ -24,6 +24,7 @@ Each part opens the Calendar there: the weekday its day, the month its month, an
 ## The nag
 
 With [smart-nag](https://github.com/linuxcaffe/tw-smart-nag-hook) installed (Menu → Apps), one line under the date names the task that most needs you, by the rules, order and wording in `~/.task/config/smart-nag.rc`.
+Tasks with a tag listed there in `nag.tags-exclude` (`nonag,daily`) are left out.
 It picks from what the nav bar's filters leave, so each context has its own.
 Click the name to open the task in the List, or `›` for the next most pressing; that changes nothing, and a new filter starts from the top again.
 It's always about today, so it isn't shown on a past day.

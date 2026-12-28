@@ -78,23 +78,25 @@ def settings(task_dir):
 
 
 def nag_rules(task_dir):
-    """(smart-nag's own library, its conditions in order), or None without smart-nag: the rules, order and wording
-    are smart-nag.rc's, and tw_condition_lib.py is what smart-nag itself reads them with."""
+    """(smart-nag's own library, its conditions in order, the tags that never nag), or None without
+    smart-nag: the rules, order and wording are smart-nag.rc's, and tw_condition_lib.py is what smart-nag itself reads them with."""
     lib, rc = Path(task_dir) / 'scripts/tw_condition_lib.py', Path(task_dir) / 'config/smart-nag.rc'
     if not (lib.is_file() and rc.is_file()):
         return None
     spec = importlib.util.spec_from_file_location('tw_condition_lib', lib)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module, [c for c in module.load_rc(rc, app_prefix='nag')[1]
-                    if c.get('type', 'nag') == 'nag' and c.get('filter', '').strip()]
+    cfg, conditions = module.load_rc(rc, app_prefix='nag')
+    return (module, [c for c in conditions if c.get('type', 'nag') == 'nag' and c.get('filter', '').strip()],
+            set(cfg.get('tags-exclude', '').replace(',', ' ').split()))
 
 
-def nags(lib, conditions, tasks, matching):
+def nags(lib, conditions, exclude, tasks, matching):
     """Every nag there could be, the most pressing first, each task once: the page shows the first that its
     filters pass. matching(filter): the UUIDs, or ValueError. The message comes in two halves, around the
     description, which the page puts in as a link; {count} is left for it too, as it depends on the filters."""
     out, seen, problems = [], set(), []
+    tasks = [t for t in tasks if not exclude.intersection(t.get('tags', []))]
     for c in conditions:
         try:
             uuids = matching(c['filter'])

@@ -258,6 +258,11 @@ def test_nags_in_smart_nags_order_each_task_once(nag):
     assert other['before'] == 'Try ' and other['after'] == ''
 
 
+def test_smart_nags_excluded_tags_never_nag(nag):
+    status, d = nag('nag.tags-exclude = daily, nonag\n' + NAG_RC)
+    assert status == 200 and sorted(int(n['uuid'][:8]) for n in d['nags']) == [1, 2, 3, 5]
+
+
 @pytest.mark.parametrize('lib,rc', [(False, NAG_RC), (True, None)])
 def test_no_nag_without_smart_nag(nag, tmp_path, app_module, client, lib, rc):
     nag(lib=lib)
