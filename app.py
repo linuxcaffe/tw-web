@@ -656,7 +656,7 @@ def run_task_command(args, readonly=False, extra_overrides=None, extra_env=None)
                     'stderr': 'A sync is still running: try again in a moment.'}
         try:
             result = subprocess.run(
-                args, capture_output=True, text=True,
+                args, capture_output=True, text=True, errors='replace',
                 env=env, timeout=TASK_TIMEOUT
             )
         finally:
@@ -700,7 +700,7 @@ def run_command(args, timeout=TASK_TIMEOUT, env=None, grace=10):
     cleanly (gittw 0.3.8 undoes a pull it's stopped in), then SIGKILL: a kill alone left gittw's
     repo stopped mid-rebase (s5, 2026-10-30)."""
     try:
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace',
                                 env={**_TW_ENV, **(env or {})}, start_new_session=True)
     except Exception as e:
         return {'success': False, 'stdout': '', 'stderr': str(e), 'returncode': -1}
