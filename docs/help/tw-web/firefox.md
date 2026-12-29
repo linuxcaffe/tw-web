@@ -29,16 +29,15 @@ Says whether the tw-web server is running, with your pending count and Taskwarri
 ## Installing it
 
 The extension is in tw-web's `firefox/` folder, and it isn't on Mozilla's add-ons site.
-Starting and stopping the server needs a small helper Firefox can call, installed once:
+Starting and stopping the server needs a small helper Firefox can call, installed once.
+Run this in tw-web's folder (`~/.local/share/tw-web`, if `tw` installed it):
 
 ```
 $ mkdir -p ~/.mozilla/native-messaging-hosts
-$ cp tw-web-native-host.json ~/.mozilla/native-messaging-hosts/tw_web_launcher.json
+$ sed "s|\"path\": .*|\"path\": \"$PWD/tw-web-native-host.py\",|" tw-web-native-host.json > ~/.mozilla/native-messaging-hosts/tw_web_launcher.json
 ```
 
 Then load the extension: open `about:debugging` in Firefox, **This Firefox → Load Temporary Add-on…**, and pick `firefox/manifest.json`.
 Pin it to the toolbar from the Extensions (puzzle piece) menu if you like.
-
-The README has the details: [Firefox Extension](https://github.com/linuxcaffe/tw-web#firefox-extension).
 
 It talks only to `localhost:5000` on your own machine, and nothing else.

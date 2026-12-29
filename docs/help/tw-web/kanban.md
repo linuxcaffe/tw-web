@@ -12,7 +12,8 @@ Press `K` to get here.
 
 ## Where the columns come from
 
-Each column is a value of the `state` [UDA](../taskwarrior/udas.md), which tw-web sets up in its `tw-web.rc` (see [Settings](settings.md#tw-web-rc)).
+Each column is a value of the `state` [UDA](../taskwarrior/udas.md) (see [Settings](settings.md#tw-web-rc)).
+tw-web can use it as it is; to use it in a terminal too, define it once: `task config uda.state.type string`.
 The default columns are:
 
 ```

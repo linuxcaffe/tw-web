@@ -30,7 +30,7 @@ Install Termux from F-Droid, then follow tw-mobilize's quick start; its `mobiliz
 
 and `mobilize android` then walks you through the phone's own settings, opening each screen for you.
 
-The README has the steps by hand: [Android / Termux](https://github.com/linuxcaffe/tw-web#android--termux).
+To do it by hand instead: [Android by hand](https://github.com/linuxcaffe/tw-web/blob/main/DEVELOPERS.md#android-by-hand).
 
 ## On the home screen
 

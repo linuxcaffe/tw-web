@@ -75,7 +75,7 @@ So, by default, it only answers your own machine, at `127.0.0.1`.
 To use it from your phone or another computer, use [Tailscale](https://tailscale.com), a private network between your own devices.
 The launcher turns this on: tw-web then also answers on this machine's Tailscale address and name, say `http://yoga:5000`, and only your own devices can reach that.
 
-Other settings (a different port, a reverse proxy) are in the README: [Network access](https://github.com/linuxcaffe/tw-web#network-access).
+Other settings (a different port, a reverse proxy) are in tw-web's [notes for developers](https://github.com/linuxcaffe/tw-web/blob/main/DEVELOPERS.md#network-access).
 
 ## On a phone
 
@@ -84,5 +84,5 @@ See [On a phone (Termux)](phone.md).
 
 ## Next
 
-- [Settings](settings.md), and the `tw-web.rc` file Taskwarrior needs for the Kanban and Calendar
+- [Settings](settings.md), and the `tw-web.rc` file, for what the Kanban and Calendar add to your tasks
 - [What tw-web is](introduction.md)

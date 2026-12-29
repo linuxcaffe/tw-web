@@ -128,13 +128,16 @@ More: [Annotations and links](annotations.md), and [Working with nb](nb.md).
 ## tw-web.rc
 
 The Settings panel covers tw-web itself.
-What tw-web needs from Taskwarrior goes in a small taskrc file of its own, `~/.task/config/tw-web.rc`, which your `.taskrc` includes (through `~/.task/config/included.rc`, the [awesome-taskwarrior](https://github.com/linuxcaffe/awesome-taskwarrior) way):
+What tw-web adds to Taskwarrior goes in a small taskrc file of its own, `~/.task/config/tw-web.rc`, which your `.taskrc` includes (through `~/.task/config/included.rc`, the [awesome-taskwarrior](https://github.com/linuxcaffe/awesome-taskwarrior) way):
 
 ```
 include ~/.task/config/tw-web.rc
 ```
 
-Here's what's in it, and why.
+tw-web works without it. With it, `task` in a terminal knows the same attributes, for your filters and reports.
+It isn't installed for you: make the file, with what you want of the lines below.
+
+Here's what goes in it, and why.
 
 ```
 uda.state.type=string

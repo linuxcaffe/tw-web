@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Firefox native messaging host for tw-web.
 Receives {cmd: 'start'|'stop'|'status'} and responds with {success, message}.
-Install: copy tw-web-native-host.json to ~/.mozilla/native-messaging-hosts/
+Install: DEVELOPERS.md, "Firefox extension" (its .json, with the path of this file, goes in ~/.mozilla/native-messaging-hosts/).
 """
 import sys, json, struct, subprocess, os
 from pathlib import Path
