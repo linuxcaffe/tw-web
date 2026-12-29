@@ -616,6 +616,25 @@ def _read_json(text):
     return json.loads(text, strict=False)
 
 
+# The attributes tw-web writes that aren't task's own, with their types. A new user's taskrc defines none.
+_OUR_UDAS = {'state': 'string', 'due_duration': 'duration', 'sched_duration': 'duration', 'r': 'string', 'type': 'string',
+             'rend': 'date', 'rwait': 'string', 'runtil': 'string', 'rscheduled': 'string'}
+
+
+def _missing_udas(args):
+    """rc overrides for those of _OUR_UDAS that args set and this task doesn't know: it would take
+    `state:todo` for text, and make it the description. Yours, when defined, are left alone."""
+    words = args[:args.index('--')] if '--' in args else args
+    used = {w.split(':', 1)[0] for w in words if ':' in w} & set(_OUR_UDAS)
+    if not used:
+        return []
+    r = subprocess.run(['task', 'rc.hooks=off', 'rc.verbose=nothing', '_udas'], capture_output=True, text=True,
+                       errors='replace', env=_TW_ENV, timeout=TASK_TIMEOUT)
+    if r.returncode:
+        return []            # task can't run at all: the command itself says why
+    return [f'rc.uda.{u}.type={_OUR_UDAS[u]}' for u in sorted(used - set(r.stdout.split()))]
+
+
 def run_task_command(args, readonly=False, extra_overrides=None, extra_env=None):
     """Execute a TaskWarrior command and return the result.
     args must be a list, e.g. ['task', 'status:pending', 'export'].
@@ -636,6 +655,8 @@ def run_task_command(args, readonly=False, extra_overrides=None, extra_env=None)
         overrides = ['rc.confirmation=no']
         if readonly:
             overrides.append('rc.hooks=off')
+        else:
+            overrides += _missing_udas(args)
         if extra_overrides:
             overrides.extend(extra_overrides)
         args = [args[0]] + overrides + args[1:]
@@ -735,7 +756,7 @@ def _console_cmd(args):
     same arguments: free text stays one argument and never reaches a shell (H2)."""
     if args and args[0] == 'task':
         args = args[1:]
-    return shlex.join(args)
+    return shlex.join(_missing_udas(args) + args)
 
 def _detect_signal(stderr, sig_type):
     """Return the first parsed JSON signal of sig_type from stderr, else None."""
