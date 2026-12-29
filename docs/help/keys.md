@@ -12,15 +12,42 @@ category: "Keys"
 | `K` | Kanban board |
 | `A` | Agenda |
 | `C` | Calendar |
+| `!` | Dashboard |
 | `N` | nb-web (when the `nb` annotation launcher is a web address) |
 | `?` | Help; on Help, back to the view you came from |
 | `Esc` on Help | Back to the view you came from (a first `Esc` leaves a focused input) |
 | `Esc` | Focus the menu button (always: the way out of a filter input) |
 | `Enter` on the menu button | Open the side menu |
-| `↑` `↓` | Move through the menu items |
-| `Esc` in the menu | Close the menu, back to the menu button |
 
-## Task list
+## In the menu
+
+| Key | Does |
+|---|---|
+| `↑` `↓` | Move through the menu, or through all there is in an open panel (Apps, Projects, Settings…) |
+| `Enter` | Open or pick what's lit |
+| `→` `←` | Unfold and fold a project, or an app's box |
+| `Tab` | Go on from a number or a list of choices, which use the arrows themselves |
+| `Esc` | One step back: from a panel to the menu, from the menu to the page |
+
+## Tasks
+
+On the List, the Agenda and in Kanban's focused column, one task is outlined: the top one to begin with.
+These keys act on it, in card and line view alike.
+Moving the mouse over a task outlines that one instead.
+
+| Key | Does |
+|---|---|
+| `↑` `↓` | The task above or below |
+| `Enter` | Open or close it (card or line) |
+| `S` | Start it, or stop it |
+| `e` | Edit it |
+| `d` | Done |
+| `x` | Delete it (asks first) |
+| `←` `→` | Kanban: the column to the left or right |
+
+If you've scrolled the outlined task out of sight, the first key only brings it back.
+
+## Add and filter
 
 | Key | Does |
 |---|---|

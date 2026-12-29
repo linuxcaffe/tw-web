@@ -7,6 +7,7 @@ summary: "Columns from the state UDA, the started and done columns, the Unassign
 
 The Kanban board lays your tasks out in columns, one for each stage of your work, and you move a task along by dragging its card.
 Press `K` to get here.
+`←` and `→` go from column to column, `↑` and `↓` from task to task: see [Keyboard shortcuts](../keys.md#tasks).
 
 ▶ [Watch the Kanban board in use](https://github.com/user-attachments/assets/5cc016df-a4b2-453a-82b4-2a513202ec90) (video, 50 s, on GitHub)
 

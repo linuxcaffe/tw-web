@@ -368,7 +368,7 @@
 
     window.twNav = { getState, setState, stateToParams, setCount, setGrandTotal, getGrandTotal,
                      openSyncDialog, initProjectsSidebar, initTagsSidebar, showNotification, showOutput,
-                     spinner, spinnerHTML,
+                     spinner, spinnerHTML, keysTaken,
                      setRawFilter, clearRawFilter, openPty, leaveHelp, nbWebHere, goNbWeb, nbWebCandidates,
                      // BP.bars, where the bars stack and the brand reads "Task"; BP.phone, the phone layout
                      narrow: window.matchMedia(`(max-width: ${BP.bars}px)`),
@@ -644,11 +644,12 @@
 #tw-side-menu {
     position: fixed; top: 0; left: -270px; width: 260px; height: 100vh;
     height: 100dvh;   /* a phone's visible height: 100vh runs under its browser bars, footer and all */
-    background: #111; z-index: 20000; transition: left 0.22s ease;
+    background: #111; z-index: 20000; transition: left 0.22s ease, visibility 0s 0.22s;
+    visibility: hidden;   /* closed, Tab doesn't go through it */
     display: flex; flex-direction: column;
     box-sizing: border-box;
 }
-#tw-side-menu.open { left: 0; box-shadow: 4px 0 24px rgba(0,0,0,0.6); }   /* closed, it would shade the page's left edge */
+#tw-side-menu.open { left: 0; visibility: visible; transition: left 0.22s ease; box-shadow: 4px 0 24px rgba(0,0,0,0.6); }   /* closed, it would shade the page's left edge */
 .tw-menu-header {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
     padding: 18px 14px 14px;
@@ -730,6 +731,9 @@
     background: none; border: none; color: rgba(255,255,255,0.55);
     cursor: pointer; font-size: 13px; padding: 3px 8px; border-radius: 4px; flex-shrink: 0;
 }
+/* The keyboard's place in the menu's panels */
+#tw-side-menu :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid #3498db; outline-offset: -2px; }
+#tw-side-menu .tw-pick-item:focus-visible { background: rgba(255,255,255,0.07); color: #fff; }
 .tw-panel-back:hover { color: #fff; background: rgba(255,255,255,0.1); }
 .tw-panel-title { color: #fff; font-size: 15px; font-weight: 600; }
 .tw-panel-body  { flex: 1; overflow-y: auto; padding: 6px 0; }
@@ -1238,10 +1242,56 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         document.getElementById('tw-menu-backdrop').classList.add('open');
         _checkVersion();
         if (_kbNav) {
-            // Focus first visible menu item so arrow keys work immediately
-            requestAnimationFrame(() => {
-                document.querySelector('#tw-menu-list .tw-menu-item')?.focus();
-            });
+            // Focus the first item (or an open panel's Back) so the arrow keys work immediately
+            requestAnimationFrame(() => _menuStops().find(el => el.matches('.tw-menu-item, .tw-panel-back'))?.focus());
+        }
+    }
+    function _menuIsOpen() { return !!document.getElementById('tw-side-menu')?.classList.contains('open'); }
+
+    // ── The menu by keyboard: ↑ ↓ through all it shows, → ← unfold and fold, Escape one step back ──
+    // Where the arrows stop: the menu's items and footer, or an open panel's Back and all in it
+    function _menuStops() {
+        const panel = document.getElementById('tw-menu-panel');
+        const all = panel.classList.contains('open')
+            ? panel.querySelectorAll('button, a[href], input, select, textarea')
+            : document.querySelectorAll('#tw-update-pill, #tw-menu-list .tw-menu-item, #tw-menu-nb, #tw-menu-stop');
+        return [...all].filter(el => el.getClientRects().length && !el.disabled);
+    }
+    // What the focus was on, by what it is: a panel that redraws itself (a project folded, "all") loses it
+    let _menuAt = null;
+    const _menuId = el => JSON.stringify([{ ...el.dataset }, el.id, el.textContent.replace(/[▶▼]/g, '')]);
+    function _menuKeepPlace() {
+        if (!_kbNav || !_menuAt || !_menuIsOpen() || document.activeElement !== document.body) return;
+        _menuStops().find(el => _menuId(el) === _menuAt)?.focus();
+    }
+    // Boxes the arrows mean something in; Tab goes on from them
+    const _ownArrows = el => el.matches('select, textarea, input:is([type="number"], [type="radio"], [type="range"], [type="time"], [type="date"])');
+
+    function _menuKey(e) {
+        if (!_menuIsOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+        const at = document.activeElement;
+        const inMenu = !!at?.closest('#tw-side-menu');
+        if (at !== document.body && !inMenu && at.id !== 'tw-logo-btn') return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            if (inMenu && _ownArrows(at)) return;
+            e.preventDefault();
+            const stops = _menuStops(), i = stops.indexOf(at);
+            const next = i < 0 ? stops.find(el => el.matches('.tw-menu-item, .tw-panel-back'))
+                               : stops[Math.max(0, Math.min(stops.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+            next?.focus();
+            return;
+        }
+        if (!inMenu) return;
+        if (e.key === 'Enter' && at.matches('[data-fold]')) {       // a parent project: its name picks, as a click on it
+            e.preventDefault();
+            at.querySelector('[data-pick]')?.click();
+        } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            const row = at.closest('.tw-app-box')?.previousElementSibling || at;
+            const open = row.getAttribute('aria-expanded');
+            if (open === null || (open === 'true') === (e.key === 'ArrowRight')) return;
+            e.preventDefault();
+            row.focus();
+            row.click();
         }
     }
     function closeMenu() {
@@ -1339,21 +1389,9 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             document.documentElement.classList.toggle('tw-station', !!d.station);   // cards' history link
         }).catch(() => {});
 
-        // Arrow-key navigation inside the side menu
-        document.getElementById('tw-side-menu').addEventListener('keydown', e => {
-            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
-            if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Escape') return;
-            e.preventDefault();
-            if (e.key === 'Escape') { closeMenu(); return; }
-            const items = [...document.querySelectorAll('#tw-menu-list .tw-menu-item')].filter(
-                b => b.offsetParent !== null  // only visible items
-            );
-            const idx = items.indexOf(document.activeElement);
-            const next = e.key === 'ArrowDown'
-                ? items[Math.min(idx + 1, items.length - 1)]
-                : items[Math.max(idx - 1, 0)];
-            next?.focus();
-        });
+        document.addEventListener('keydown', _menuKey);
+        document.getElementById('tw-side-menu').addEventListener('focusin', e => { _menuAt = _menuId(e.target); });
+        new MutationObserver(_menuKeepPlace).observe(document.getElementById('tw-panel-body'), { childList: true, subtree: true });
 
         // Brand text → the Dashboard; on it, a forced refresh (bypass cache) with a blink
         document.getElementById('tw-brand').addEventListener('click', () => {
@@ -1618,12 +1656,16 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
     }
 
     // ── Panel system ─────────────────────────────────────────────────────────
+    let _panelOf = '';
     function openPanel(title) {
+        const again = _panelOf === title.toLowerCase() && document.getElementById('tw-menu-panel').classList.contains('open');
+        _panelOf = title.toLowerCase();
         document.getElementById('tw-menu-list').style.display  = 'none';
         document.getElementById('tw-panel-title').textContent  = title;
         document.getElementById('tw-panel-body').innerHTML     =
             `<div class="tw-panel-loading">${spinnerHTML('Loading', { small: true })}Loading…</div>`;
         document.getElementById('tw-menu-panel').classList.add('open');
+        if (_kbNav && !again) document.getElementById('tw-panel-back').focus();     // again: _menuKeepPlace
     }
     function closePanel() {
         document.getElementById('tw-menu-list').style.display  = '';
@@ -1631,6 +1673,8 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         // Clear panel body so unsubmitted forms don't trigger browser reload warnings
         const pb = document.getElementById('tw-panel-body');
         if (pb) pb.textContent = '';
+        // The keyboard is back on the heading it came from
+        if (_kbNav && _menuIsOpen()) document.querySelector(`.tw-menu-item[data-menu="${_panelOf}"]`)?.focus();
     }
     function panelBody() { return document.getElementById('tw-panel-body'); }
 
@@ -1820,7 +1864,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             // Non-parent: data-pick on button as usual
             if (isParent) {
                 html += `<button class="tw-pick-item${current === name ? ' active' : ''}" ` +
-                        `data-fold="${esc(name)}" style="padding-left:${pad}px" title="${esc(name)}">` +
+                        `data-fold="${esc(name)}" aria-expanded="${!isColl}" style="padding-left:${pad}px" title="${esc(name)}">` +
                         `${arrow}<span class="tw-proj-label" data-pick="${esc(name)}">${esc(label)}</span>${badge}</button>`;
             } else {
                 html += `<button class="tw-pick-item${current === name ? ' active' : ''}" ` +
@@ -3019,6 +3063,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         'K': 'kanban.html',
         'A': 'agenda.html',
         'C': 'calendar-planner.html',
+        '!': 'dashboard.html',
     };
     const _CAL_KEYS = { 'D': 'day', 'W': 'week', 'M': 'month', 'T': 'today' };
 
@@ -3027,6 +3072,12 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         const shown = id => { const n = document.getElementById(id); return !!n && getComputedStyle(n).display !== 'none'; };
         return shown('tw-sync-dialog') || shown('tw-cmd-output')
             || !!document.querySelector('#tw-prompt-backdrop.open, #tw-menu-panel.open, .modal[style*="block"]');
+    }
+
+    // The keys belong to something over the page (menu, dialog, prompt, console), not to its tasks
+    function keysTaken() {
+        return _menuIsOpen() || !!document.querySelector('#tw-prompt-backdrop.open, .modal[style*="block"], ' +
+            '.tw-sibling-ask, #tw-cmd-output.pty-mode, #tw-sync-dialog:not([style*="none"])');
     }
 
     function _initKeys() {
@@ -3038,9 +3089,19 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
 
             // Escape: close menu if open, else clear raw filter / blur input → focus logo
             if (k === 'Escape') {
-                if (document.getElementById('tw-side-menu')?.classList.contains('open')) {
-                    closeMenu();
+                if (_menuIsOpen()) {
                     e.preventDefault();
+                    if (inInput) e.target.blur();       // a setting being typed is saved
+                    // From a panel back to the menu, from the menu back to the page
+                    if (document.getElementById('tw-menu-panel').classList.contains('open')) closePanel();
+                    else closeMenu();
+                    return;
+                }
+                // A dialog closes itself, and the keys are then the tasks' again, not the menu button's
+                if (document.querySelector('.modal[style*="block"]')) {
+                    if (e.target !== document.body) e.target.blur?.();
+                    const detail = document.getElementById('task-detail-modal');    // the Calendar's
+                    if (detail?.style.display === 'block') document.getElementById('modal-close-btn')?.click();
                     return;
                 }
                 // On Help (nothing focused, no dialog or console open): back to the view

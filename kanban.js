@@ -424,6 +424,7 @@ function _kbApplyFocus() {
     const focusedCol = cols[kbFocusedColIdx]?.dataset.col;
     if (focusedCol !== undefined) sessionStorage.setItem(_KB_FOCUS_KEY, focusedCol);
     _kbUpdateNavPillState();
+    TW.cursor.settle();
 }
 
 // ── Swipe between lanes (touch) ───────────────────────────────────────────────
@@ -731,17 +732,11 @@ document.addEventListener('change', e => {
     _kbRerenderCol(col);
 });
 
-// Arrow keys: left/right = change focused column, up/down = scroll within it
+// Arrow keys: left/right = change focused column (up/down move the task cursor in it: task-cursor.js)
 document.addEventListener('keydown', e => {
-    if (e.target.matches('input, textarea, select')) return;
+    if (e.target.matches('input, textarea, select') || window.twNav?.keysTaken()) return;
     if (e.key === 'ArrowLeft')  { e.preventDefault(); _kbSetFocus(kbFocusedColIdx - 1); return; }
     if (e.key === 'ArrowRight') { e.preventDefault(); _kbSetFocus(kbFocusedColIdx + 1); return; }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        const board   = document.getElementById('kb-board');
-        const focused = [...board.querySelectorAll('.kb-col')][kbFocusedColIdx];
-        const body    = focused?.querySelector('.kb-col-body');
-        if (body) { body.scrollTop += e.key === 'ArrowDown' ? 60 : -60; e.preventDefault(); }
-    }
 });
 
 // ── API ───────────────────────────────────────────────────────────────────────

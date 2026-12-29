@@ -7,6 +7,8 @@ summary: "Everything behind the logo: About, Apps, Help, History, Projects, Sett
 
 Click the logo at the left of the nav bar, and the menu slides out from the left.
 With the keyboard: `Esc` puts the focus on the logo, `Enter` opens the menu, `↑` and `↓` move through it, and `Esc` closes it again.
+In a panel, such as Apps or Projects, the same keys work, and `Esc` goes back to the menu first.
+See [Keyboard shortcuts](../keys.md#in-the-menu).
 
 ## At the top
 

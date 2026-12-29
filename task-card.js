@@ -15,9 +15,16 @@ class TaskActionHandler {
         this.onTaskDelete = options.onTaskDelete || (() => {});
         this.onEditRequest = options.onEditRequest || (() => {});
         this.showNotification = options.showNotification || (() => {});
+        this._busy = new Set();
     }
 
     async performTaskAction(taskUuid, action) {
+        if (this._busy.has(taskUuid)) return;       // a second press while the first is on its way
+        this._busy.add(taskUuid);
+        try { await this._perform(taskUuid, action); } finally { this._busy.delete(taskUuid); }
+    }
+
+    async _perform(taskUuid, action) {
         const actionMap = {
             'start': 'POST',
             'stop': 'POST',

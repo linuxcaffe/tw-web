@@ -505,7 +505,10 @@ h2 {
     transition: box-shadow 0.15s;
     overflow: hidden;
 }
-.task-card:hover { box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+html:not(.tw-keys) .task-card:hover, .task-card.tw-cursor { box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+/* The task the keys act on (TW.cursor). An outline: a started task keeps its yellow, the stripes their sides */
+.task-card.tw-cursor { outline: 2px solid var(--accent); outline-offset: -1px; }
+#tasks-container .task-card { scroll-margin: calc(var(--tw-nav-h, 50px) + 8px) 0 8px; }
 /* Started: top and bottom only. The sides belong to the due, scheduled and annotated stripes */
 .task-card.task-started { background-color: #fffde7; border-top: 2px solid #f9a825; border-bottom: 2px solid #f9a825; }
 
@@ -696,7 +699,8 @@ a.ann-link:hover { text-decoration: underline; }
 :is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed) .card-actions,
 :is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed) .card-annotations,
 :is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed) .card-extras { display: none; }
-:is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed):hover { box-shadow: none; background: var(--tw-surface-hov); }
+html:not(.tw-keys) :is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed):hover,
+:is(:is(#tasks-container, #unplanned-tasks, .kb-col-body).list-view .task-card:not(.expanded), :is(#tasks-container, #unplanned-tasks, .kb-col-body):not(.list-view) .task-card.collapsed).tw-cursor:not(.task-started) { box-shadow: none; background: var(--tw-surface-hov); }
 
 /* Modal */
 .modal {

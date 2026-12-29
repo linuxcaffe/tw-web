@@ -14,7 +14,7 @@ check(async pg => {
     const tabs = await pg.$$eval('.help-tab', b => b.map(x => x.textContent));
     expect(JSON.stringify(tabs) === JSON.stringify(['Keys', 'tw-web', 'Taskwarrior']), 'tabs: ' + tabs);
     expect((await pg.textContent('.help-md h1')) === 'Keyboard shortcuts', 'Keys page title');
-    expect((await pg.$$('.help-md table')).length === 3, 'Keys has its three tables');
+    expect((await pg.$$('.help-md table')).length === 5, 'Keys has its five tables');
 
     // Taskwarrior: Getting Started open, the rest folded; a count on each heading
     await pg.click('.help-tab[data-tab="taskwarrior"]');
