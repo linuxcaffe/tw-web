@@ -1,4 +1,4 @@
-"""Menu → Dashboard: the numbers behind it. app.py has the routes; tw_tasks.py reads the files, ff4 or JSON.
+"""The Dashboard: the numbers behind it. app.py has the routes; tw_tasks.py reads the files, ff4 or JSON.
 
 It reads the data files and gittw's commits of them directly, not through `task`: every task, finished ones too,
 on 90 past days is seconds here and minutes there. Read-only.

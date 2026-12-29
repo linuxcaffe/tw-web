@@ -1,7 +1,7 @@
 ---
 title: "The menu"
 category: "Getting started"
-summary: "Everything behind the logo: About, Apps, Dashboard, Help, History, Projects, Settings, Stats, Sync, Tags, Terminal"
+summary: "Everything behind the logo: About, Apps, Help, History, Projects, Settings, Stats, Sync, Tags, Terminal"
 ---
 # The menu
 
@@ -15,11 +15,11 @@ Click the logo at the top again to close the menu.
 
 ## The items
 
+The views aren't here: List, Kanban, Agenda and Calendar are in the nav bar, and **Taskwarrior** beside the logo is the [Dashboard](dashboard.md).
+
 **About** says what Taskwarrior and tw-web are, with links to [taskwarrior.org](https://taskwarrior.org) and the awesome-taskwarrior fleet.
 
 **Apps** lists the awesome-taskwarrior apps, to install, update and remove: see [Apps](apps.md).
-
-**Dashboard** shows what's open, overdue and done, now or on any past day; **Taskwarrior** beside the logo opens it too: see [Dashboard](dashboard.md).
 
 **Help** is this Help. `?` opens it from anywhere, and `Esc` or `?` takes you back to the view you came from.
 

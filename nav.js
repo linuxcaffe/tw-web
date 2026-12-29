@@ -43,7 +43,11 @@
     // Opened at the bare address from outside (a launcher, nb-web's W key, any referrer that
     // isn't tw-web itself), the List goes on to the page open last time. tw-web's own List link
     // still lands on the List, and an address with a query or hash (?rawfilter=…) is left alone.
+    // Settings → Appearance → Start page names one view to open instead; each browser has its own.
     const LAST_PAGE_KEY = 'tw-last-page';
+    const START_PAGE_KEY = 'tw-start-page';     // '' (where you were) or one of START_PAGES
+    const START_PAGES = [['', 'Where you left off'], ['index.html', 'List'], ['kanban.html', 'Kanban'], ['agenda.html', 'Agenda'],
+                         ['calendar-planner.html', 'Calendar'], ['dashboard.html', 'Dashboard']];
     const RESUMABLE = ['', 'index.html', 'kanban.html', 'agenda.html', 'calendar-planner.html', 'dashboard.html'];
     {
         const cut = location.pathname.lastIndexOf('/');
@@ -51,7 +55,11 @@
         const page = location.pathname.slice(cut + 1);
         if (RESUMABLE.includes(page)) {
             let last = '';
-            try { last = localStorage.getItem(LAST_PAGE_KEY) || ''; } catch {}
+            try {
+                last = localStorage.getItem(LAST_PAGE_KEY) || '';
+                // a reload stays on the page it reloads
+                if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') last = localStorage.getItem(START_PAGE_KEY) || last;
+            } catch {}
             const list = page === '' || page === 'index.html';
             const fromHere = document.referrer.startsWith(base);
             if (list && !location.search && !location.hash && !fromHere
@@ -96,7 +104,7 @@
         { id: 'deleted',   label: 'Deleted'   },
     ];
 
-    const MENU_ITEMS = ['About', 'Apps', 'Dashboard', 'Help', 'History', 'Projects', 'Settings', 'Stats', 'Sync', 'Tags', 'Terminal'];   // alphabetical
+    const MENU_ITEMS = ['About', 'Apps', 'Help', 'History', 'Projects', 'Settings', 'Stats', 'Sync', 'Tags', 'Terminal'];   // alphabetical
 
     // ── State ─────────────────────────────────────────────────────────────────
     function defaultState() {
@@ -372,7 +380,7 @@
         if (p.endsWith('kanban.html'))           return 'kanban';
         if (p.endsWith('agenda.html'))           return 'agenda';
         if (p.endsWith('calendar-planner.html')) return 'calendar';
-        if (p.endsWith('dashboard.html'))        return 'dashboard';   // Menu → Dashboard: no link in the bar
+        if (p.endsWith('dashboard.html'))        return 'dashboard';   // its link is the name beside the logo (#tw-brand)
         return 'tasks';
     }
     // The List is the folder's index: / alone, /tw/ behind a proxy, or …/index.html
@@ -1311,7 +1319,6 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             else if (action === 'projects')   { openProjectsPanel(); }
             else if (action === 'tags')       { openTagsPanel();     }
             else if (action === 'stats')      { openStatsPanel();    }
-            else if (action === 'dashboard')  { closeMenu(); openDashboard(); }
             else if (action === 'history')    { closeMenu(); openHistory(); }
             else if (action === 'apps')       { openAppsPanel();     }
             else if (action === 'settings')   { openSettingsPanel(); }
@@ -1640,7 +1647,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             `</div>` +
             `<div class="tw-about-section">` +
                 `<h3>tw-web</h3>` +
-                `<p>A lightweight PWA web interface for Taskwarrior 2.6.x — List, Kanban, Agenda, and Calendar views, with drag-and-drop scheduling and full CRUD.</p>` +
+                `<p>A lightweight PWA web interface for Taskwarrior 2.6.x — List, Kanban, Agenda, Calendar and Dashboard views, with drag-and-drop scheduling and full CRUD.</p>` +
                 `<p>Part of the <strong style="color:rgba(255,255,255,0.9)">awesome-taskwarrior</strong> fleet.</p>` +
                 `<a href="https://github.com/linuxcaffe/tw-web" target="_blank">GitHub: linuxcaffe/tw-web →</a>` +
             `</div>` +
@@ -2270,6 +2277,14 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                 btn.textContent = next === 'dark' ? '☀ Switch to light mode' : '☾ Switch to dark mode';
             });
             bd.appendChild(_row('Page theme', btn));
+            let at = '';
+            try { at = localStorage.getItem(START_PAGE_KEY) || ''; } catch {}
+            const start = _sel('tws-start-page', START_PAGES, at);
+            start.addEventListener('change', e => {
+                e.stopPropagation();    // this browser's own, like the theme: nothing for the server to save
+                try { localStorage.setItem(START_PAGE_KEY, start.value); } catch {}
+            });
+            bd.appendChild(_row('Start page', start, _note('What tw-web opens on, in this browser')));
         }));
 
         // General

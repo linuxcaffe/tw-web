@@ -18,12 +18,15 @@ Settings are stored by the tw-web server, in `settings.json` in its folder, not 
 That means every browser that talks to the same server sees the same settings.
 If you set the Kanban columns on your laptop, then open tw-web on your phone through the same server, the columns are already there.
 
-The one exception is the page theme, which belongs to the browser you're using, so your phone can be dark while your laptop stays light.
+The exceptions are the page theme and the start page, which belong to the browser you're using: your phone can be dark and open on the Agenda, while your laptop stays light and opens on the Dashboard.
 
 ## Appearance
 
 **Page theme** switches between light and dark.
 Try it: the whole page changes at once, and the button now offers to switch back.
+
+**Start page** is the view tw-web opens on: the List, Kanban, Agenda, Calendar or Dashboard.
+**Where you left off**, the default, is the view you had open last time.
 
 ## General
 

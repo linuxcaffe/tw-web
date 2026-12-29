@@ -1,4 +1,4 @@
-"""Menu → Dashboard: /api/dash and /api/dash/days read the data files and git's record of them (tw_dash.py,
+"""The Dashboard: /api/dash and /api/dash/days read the data files and git's record of them (tw_dash.py,
 tw_tasks.py), in ff4, JSON lines or both. A throwaway folder; `task` runs only for a filter, on throwaway folders."""
 import json
 import os

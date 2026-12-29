@@ -22,9 +22,9 @@ framework and no build step but the vendored editor bundle.
 | `nav.js` | what every page shares: nav bar, filter and command bars, sidebars, Settings, console, update pill |
 | `tw-api.js` | the task cache (`TW.store`), and `TW.api.write`, which every change goes through |
 | `tw-filter.js` | the filter rules for all views; pure, and tested in Node |
-| `main.js`, `kanban.js`, `agenda.js`, `calendar-planner.js` | the four views |
+| `main.js`, `kanban.js`, `agenda.js`, `calendar-planner.js` | the List, Kanban, Agenda and Calendar views |
 | `task-card.js`, `task-editor.js` | a task's card, and the add and edit dialog |
-| `dashboard.js`, `tw_dash.py`, `tw_tasks.py` | the Dashboard, which reads the data files and gittw's commits directly |
+| `dashboard.js`, `tw_dash.py`, `tw_tasks.py` | the Dashboard view, which reads the data files and gittw's commits directly |
 | `sun.js`, `tw-layers.js` | daylight, and everything on the Calendar that isn't a task |
 | `help.js`, `docs/help/` | the help pages |
 | `sw.js` | the service worker: the shell's files, network first, from the cache only when the server doesn't answer |

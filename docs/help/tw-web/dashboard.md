@@ -5,9 +5,10 @@ summary: "What's open, overdue and done at a glance, now or on any past day"
 ---
 # Dashboard
 
-**Taskwarrior** in the nav bar (**Task** on a narrow screen), or **Menu → Dashboard**, shows your tasks as numbers and charts: what's open, overdue, due in the next 7 days and completed, by week, by project and by age, with the latest changes.
+The Dashboard is the fifth view. Click **Taskwarrior** beside the logo in the nav bar (**Task** on a narrow screen): it shows your tasks as numbers and charts: what's open, overdue, due in the next 7 days and completed, by week, by project and by age, with the latest changes.
 It only shows; nothing on this page changes a task.
 It follows along: a change made anywhere, in a terminal or by a sync, appears within a few seconds. Click **Taskwarrior** again to refresh it yourself.
+To have tw-web open on it, choose it in **Settings → Appearance → Start page**.
 
 ![the Dashboard with made-up tasks: the most pressing one, totals, coming holidays and moon phases, what's due, the latest changes, and open tasks over time](../../../images/dashboard.png)
 
@@ -92,4 +93,5 @@ Totals and bars don't open the List from a past day, as it only knows the presen
 ## See also
 
 - [History](history.md): each change, and who made it
-- [The menu](menu.md)
+- [Settings](settings.md#appearance)
+- [tw-dash](https://github.com/linuxcaffe/tw-dash), the same in a terminal; this page doesn't need it

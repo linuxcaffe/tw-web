@@ -1,4 +1,4 @@
-// dashboard.js — Menu → Dashboard: what's open, due and done, live, and the same page on any past day git recorded.
+// dashboard.js — the Dashboard view: what's open, due and done, live, and the same page on any past day git recorded.
 // Read-only. Data: GET api/dash (every task, now), api/dash/days (the recorded days, and the task versions open on
 // each), api/dash?at=<commit> (every task then) and api/dash/match (what the nav bar's context or command-bar filter
 // matches, now and among those versions), from tw_dash.py. The other nav inputs are TW.filter's, as in every view;

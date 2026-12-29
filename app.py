@@ -3044,7 +3044,7 @@ def task_history():
         out['changes'] = [{**c, 'uuid': d['uuid'], 'description': d.get('description', '')} for c in changes]
     return jsonify(out)
 
-# ── Dashboard (Menu → Dashboard; tw_dash.py): the data files now, and as git recorded them. Read-only.
+# ── Dashboard (tw_dash.py): the data files now, and as git recorded them. Read-only.
 _dash_history = tw_dash.History()
 
 @app.route('/api/dash')

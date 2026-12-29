@@ -18,8 +18,8 @@ https://github.com/user-attachments/assets/5cc016df-a4b2-453a-82b4-2a513202ec90
 
 More: [Calendar](https://github.com/user-attachments/assets/fbef8a5c-875c-4ee0-ab14-6dd13556e955) · [Calendar on a phone](https://github.com/user-attachments/assets/1169bf19-1bb8-4ad8-9df1-739c10e2be88) · [List on a phone](https://github.com/user-attachments/assets/079a0c04-4dac-48fc-8aa5-befa90718ee3) · [command bar](https://github.com/user-attachments/assets/779554b7-d4f8-48bb-967e-f5c882132f63) · [sync](https://github.com/user-attachments/assets/c035a874-0c16-477a-8c51-52f76cff63c7)
 
-- **Four views** of the same tasks: List, Kanban, Agenda and Calendar. Click, drag, or press a key.
-- **A dashboard:** what needs you most, what's coming, what got done. Now, or on any past day.
+- **Five views** of the same tasks: List, Kanban, Agenda, Calendar and Dashboard. Click, drag, or press a key.
+- **The big picture:** what needs you most, what's coming, what got done. Now, or on any past day.
 - **Real filters:** Taskwarrior's own modifiers and virtual tags, as you type.
 - **Any `task` command,** your own reports and aliases included, typed right in the page.
 - **Your hooks just work.** When one has a question, a real terminal opens in the page so it can ask.
@@ -77,8 +77,10 @@ Either way, choose **Add to Home Screen** in the phone's browser and it opens li
 | [Kanban](docs/help/tw-web/kanban.md) | `K` | a board to drag cards across. Into **started** starts a task, into **done** completes it |
 | [Agenda](docs/help/tw-web/agenda.md) | `A` | what's scheduled and due, day by day |
 | [Calendar](docs/help/tw-web/calendar.md) | `C` | drag tasks onto a day or an hour to plan them |
-| [Dashboard](docs/help/tw-web/dashboard.md) | | click **Taskwarrior** in the bar at the top |
-| [History](docs/help/tw-web/history.md) | | in the menu: every change, when, and by whom (with gittw) |
+| [Dashboard](docs/help/tw-web/dashboard.md) | | your tasks as numbers and charts: click **Taskwarrior**, beside the logo (**Task** on a phone) |
+
+tw-web opens where you left off, or always on the view you choose in **Settings → Appearance → Start page**.
+**Menu → History** lists [every change](docs/help/tw-web/history.md), when, and by whom (with gittw).
 
 `a` adds a task, `t` opens a terminal, and `?` opens the help.
 

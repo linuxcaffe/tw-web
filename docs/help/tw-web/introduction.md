@@ -6,7 +6,7 @@ summary: "A web face for Taskwarrior 2.6.2: your tasks, hooks and settings, in a
 # What tw-web is
 
 tw-web is Taskwarrior in a browser.
-It shows the same tasks `task` shows you in a terminal, changes them the same way, and runs the same hooks, but with four views you can click, drag and filter, on a laptop or a phone.
+It shows the same tasks `task` shows you in a terminal, changes them the same way, and runs the same hooks, but with five views you can click, drag and filter, on a laptop or a phone.
 
 ▶ [Watch a tour on a phone](https://github.com/user-attachments/assets/b1ee0ff8-95bd-4476-b287-7e4d948e7510) (video, 1 min, on GitHub)
 
@@ -23,12 +23,13 @@ tw-web goes the other way: it lets Taskwarrior show through.
 - The [command bar](command-bar.md) takes any `task` command, your own reports and aliases included.
 - Your **hooks** run on every change. When one needs to ask you something, a real terminal opens in the page so it can: [the console](console.md).
 
-## The four views
+## The five views
 
 - [List](list.md): your tasks as cards or rows, most urgent first
 - [Kanban](kanban.md): columns you drag cards between
 - [Agenda](agenda.md): what's scheduled and due, day by day
 - [Calendar](calendar.md): a week on a grid, to plan by dragging
+- [Dashboard](dashboard.md): the big picture, in numbers and charts; click **Taskwarrior**, beside the logo
 
 They share one nav bar, one filter and one context, so switching views keeps you looking at the same tasks.
 

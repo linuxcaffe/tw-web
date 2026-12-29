@@ -21,8 +21,8 @@ check(async pg => {
         commit(3);
 
         await pg.goto(B + '/kanban.html'); await pg.waitForSelector('#tw-nav-bar');
-        await pg.click('#tw-logo-btn'); await pg.click('[data-menu="dashboard"]');
-        await pg.waitForURL(/dashboard\.html/);
+        await pg.click('#tw-logo-btn');
+        expect(!await pg.$('[data-menu="dashboard"]'), 'the Dashboard is a view, not a menu item');
         // the title opens it from a view or a layer, and refreshes it once there
         for (const from of ['/kanban.html', '/history.html']) {
             await pg.goto(B + from); await pg.waitForSelector('#tw-brand[title=Dashboard]'); await pg.click('#tw-brand');

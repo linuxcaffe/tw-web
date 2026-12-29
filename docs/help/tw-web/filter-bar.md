@@ -73,6 +73,7 @@ tw-web's context is its own: choosing one here doesn't change `task context` in 
 The filter means the same thing on the [List](list.md) and the [Agenda](agenda.md).
 On the [Kanban](kanban.md) board it narrows only the Unassigned column, where you look for tasks to pull in; the other columns and **done** follow the context alone.
 The [Calendar](calendar.md) works the same way: its grid follows only the status buttons, so a planned task never vanishes from it, while its Unscheduled column follows the filter and context.
+On the [Dashboard](dashboard.md) it narrows everything on the page.
 
 The counter by the **+** button is the same on every view: what the view shows, out of all your tasks of the chosen statuses, with no context and no filter. `12/40` means 12 shown of 40; a single `40` means nothing is left out.
 
