@@ -11,14 +11,14 @@ const all = [];
 const add = (description, project, entry, x = {}) => all.push({ uuid: id(), description, project, entry: now - entry * DAY, ...x });
 // still open
 [['renew the library card', 'home', 12, { due: at(-2), priority: 'H', state: 'todo' }], ['fix the dripping kitchen tap', 'home.repairs', 30, { due: at(-1), priority: 'M', state: 'review', tags: ['tools'] }],
- ['book the band rehearsal room', 'band', 6, { due: at(1), priority: 'H', tags: ['call'] }], ['water the ferns', 'garden', 3, { due: at(2), tags: ['weekly'] }],
- ['send the choir newsletter', 'choir', 8, { due: at(3), priority: 'M', state: 'review', tags: ['online'] }], ['order seed catalogues', 'garden', 15, { due: at(5), tags: ['online'] }],
- ['return the borrowed ladder', 'home', 9, { due: at(6), tags: ['errand'] }],
- ['learn the bridge of the new song', 'band', 20, { scheduled: at(1, 19), state: 'started', start: now - 36e5 }], ['sand the garden bench', 'garden', 64, { state: 'todo', tags: ['outside'] }], ['label the spice jars', 'home', 120, { state: 'backlog' }],
- ['sort the photo boxes', 'home', 210, { state: 'backlog', scheduled: at(15, 14) }], ['plan the spring hike', 'travel', 26, { state: 'backlog', priority: 'L' }], ['compare train passes', 'travel', 4, { priority: 'M', scheduled: at(4, 11), tags: ['online'] }],
- ['restring the old guitar', 'band', 48, { state: 'todo', scheduled: at(-4, 15), tags: ['tools'] }], ['write the bike co-op handout', 'bikes', 11, { state: 'review', scheduled: at(2, 10), priority: 'M' }], ['true the rear wheel', 'bikes', 2, { state: 'todo', scheduled: at(0, 20) }],
+ ['book the band rehearsal room', 'band', 6, { due: at(1, 13), due_duration: 'PT1H', priority: 'H', tags: ['call'] }], ['water the ferns', 'garden', 3, { due: at(2, 8), due_duration: 'PT1H', tags: ['weekly'] }],
+ ['send the choir newsletter', 'choir', 8, { due: at(3, 15), due_duration: 'PT2H', priority: 'M', state: 'review', tags: ['online'] }], ['order seed catalogues', 'garden', 15, { due: at(5, 10), due_duration: 'PT1H', tags: ['online'] }],
+ ['return the borrowed ladder', 'home', 9, { due: at(6, 12), due_duration: 'PT1H', tags: ['errand'] }],
+ ['learn the bridge of the new song', 'band', 20, { scheduled: at(1, 16), sched_duration: 'PT2H', state: 'started', start: now - 36e5 }], ['sand the garden bench', 'garden', 64, { state: 'todo', tags: ['outside'] }], ['label the spice jars', 'home', 120, { state: 'backlog' }],
+ ['sort the photo boxes', 'home', 210, { state: 'backlog', scheduled: at(15, 14) }], ['plan the spring hike', 'travel', 26, { state: 'backlog', priority: 'L' }], ['compare train passes', 'travel', 4, { priority: 'M', scheduled: at(4, 11), sched_duration: 'PT2H', tags: ['online'] }],
+ ['restring the old guitar', 'band', 48, { state: 'todo', scheduled: at(-4, 15), tags: ['tools'] }], ['write the bike co-op handout', 'bikes', 11, { state: 'review', scheduled: at(2, 10), sched_duration: 'PT3H', priority: 'M' }], ['true the rear wheel', 'bikes', 2, { state: 'todo', scheduled: at(0, 14), sched_duration: 'PT2H' }],
  ['descale the kettle', 'home', 5, { scheduled: at(-9, 9) }], ['build a cold frame', 'garden', 95, { state: 'backlog', priority: 'L', tags: ['outside'] }], ['prune the apple tree', 'garden', 18, { priority: 'M', scheduled: at(9, 13), tags: ['outside'] }],
- ['find a taller bookshelf', 'home', 75, { tags: ['errand'] }], ['scan the recipe cards', 'home', 400, { state: 'backlog' }], ['try the sourdough again', 'kitchen', 7, { state: 'started', start: now - 5 * 36e5, scheduled: at(0, 9), tags: ['weekend'] }],
+ ['find a taller bookshelf', 'home', 75, { tags: ['errand'] }], ['scan the recipe cards', 'home', 400, { state: 'backlog' }], ['try the sourdough again', 'kitchen', 7, { state: 'started', start: now - 5 * 36e5, scheduled: at(0, 9), sched_duration: 'PT3H', tags: ['weekend'] }],
  ['swap the pantry light', 'home.repairs', 33, { state: 'todo', due: at(12), tags: ['errand'] }], ['draft the setlist', 'band', 1.2, { state: 'todo', tags: ['next'] }], ['pick a novel for book club', 'reading', 0.4, { scheduled: at(-2, 20) }]]
     .forEach(a => add(...a));
 // done over the last 13 weeks
@@ -30,7 +30,7 @@ for (let d = 178; d > 0; d--) for (let n = Math.floor(rnd() * 2.1 + (d < 45 ? 0.
 }
 add('oil the garden shears', 'garden', 9, { end: now - 25 * 6e4 }); add('print the setlist', 'band', 3, { end: Math.max(at(0, 0) + 6e4, now - 2 * 36e5) });
 const line = (t, when) => JSON.stringify({ description: t.description, ...Object.fromEntries(['due', 'scheduled', 'start'].filter(f => t[f]).map(f => [f, z(t[f])])),
-    ...Object.fromEntries(['priority', 'state', 'tags'].filter(f => t[f]).map(f => [f, t[f]])), ...(t.end <= when ? { end: z(t.end) } : {}), entry: z(t.entry),
+    ...Object.fromEntries(['priority', 'state', 'tags', 'due_duration', 'sched_duration'].filter(f => t[f]).map(f => [f, t[f]])), ...(t.end <= when ? { end: z(t.end) } : {}), entry: z(t.entry),
     modified: z(t.end <= when ? t.end : t.entry), project: t.project, status: t.end <= when ? 'completed' : 'pending', uuid: t.uuid }) + '\n';
 (async () => {
     guard();
@@ -53,23 +53,27 @@ const line = (t, when) => JSON.stringify({ description: t.description, ...Object
     for (const d of ['config', 'scripts']) fs.mkdirSync(path.join(data, d), { recursive: true });
     fs.copyFileSync(path.join(__dirname, '../tests/fixtures/tw_condition_lib.py'), path.join(data, 'scripts/tw_condition_lib.py'));
     fs.writeFileSync(path.join(data, 'config/smart-nag.rc'), 'condition.late.filter = +PENDING due.before:today\ncondition.late.msg = task <id> "<description>" is <due.age> overdue!\ncondition.late.sort = due+\n');
-    const FILES = { list: '', kanban: 'kanban.html', agenda: 'agenda.html', calendar: 'calendar-planner.html', month: 'calendar-planner.html?view=month', dashboard: 'dashboard.html', history: 'history.html' };
+    const FILES = { list: '', kanban: 'kanban.html', agenda: 'agenda.html', calendar: 'calendar-planner.html', day: 'calendar-planner.html?view=day', month: 'calendar-planner.html?view=month', dashboard: 'dashboard.html', history: 'history.html' };
     const b = await playwright().chromium.launch();
     for (const view of VIEWS.length ? VIEWS : Object.keys(FILES)) {
-        const [what, size] = view.split('@'), [name, look] = what.split(':'), [width, height] = (size || '1180x800').split('x').map(Number);
-        if (!(name in FILES) || !width || ![undefined, 'lines', 'mix'].includes(look)) throw new Error('no such view: ' + view);
-        const p = await (await b.newContext({ viewport: { width, height: height || 800 }, deviceScaleFactor: 2, locale: 'en-US' })).newPage();
-        await p.addInitScript(look => {                   // tasks as cards, as lines, or (Kanban) some lanes of each
-            if (!look) return;
+        const [what, size] = view.split('@'), [name, ...looks] = what.split(':'), phone = size === 'phone';
+        const [width, height] = (phone ? '390x844' : size || '1180x800').split('x').map(Number);
+        if (!(name in FILES) || !width || looks.some(l => !['lines', 'mix', 'dark', 'virtual'].includes(l))) throw new Error('no such view: ' + view);
+        const p = await (await b.newContext({ viewport: { width, height: height || 800 }, deviceScaleFactor: phone ? 3 : 2, isMobile: phone, hasTouch: phone, locale: 'en-US' })).newPage();
+        await p.addInitScript(looks => {                  // tasks as cards, as lines, or (Kanban) some lanes of each
+            if (looks.includes('dark')) localStorage.setItem('tw-theme', 'dark');
+            localStorage.setItem('tw-tags-mode', looks.includes('virtual') ? 'virtual' : 'active');
+            const mix = looks.includes('mix');
+            if (!mix && !looks.includes('lines')) return;
             localStorage.setItem('tw-view-mode', 'list');
-            for (const lane of look === 'mix' ? ['backlog', 'done'] : ['', 'backlog', 'todo', 'started', 'review', 'done']) localStorage.setItem('tw-kb-view-' + lane, 'list');
-        }, look);
+            for (const lane of mix ? ['backlog', 'done'] : ['', 'backlog', 'todo', 'started', 'review', 'done']) localStorage.setItem('tw-kb-view-' + lane, 'list');
+        }, looks);
         await p.goto(B + '/' + FILES[name]); await p.waitForSelector('#tw-nav-bar'); await p.waitForLoadState('load');
         if (name === 'dashboard') for (const [part, state] of [['#dash-nag', 'visible'], ['#dash-events', 'visible'], ['.trend', 'attached'], ['#dash-time:not(.busy)', 'attached']]) await p.waitForSelector(part, { state });
         await p.waitForTimeout(1500);
-        // the scratch server's own "TASKRC override" notice
-        await p.addStyleTag({ content: '#notification, .notification, .tw-toast { display: none !important; }' });
-        const file = path.join(OUT, name + (look ? '-' + look : '') + (size ? '-' + size : '') + '.png');
+        // the scratch server's own "TASKRC override" notice, and the gold logo of changes not synced yet
+        await p.addStyleTag({ content: '#notification, .notification, .tw-toast { display: none !important; } .tw-logo { filter: none !important; }' });
+        const file = path.join(OUT, [name, ...looks].join('-') + (size ? '-' + size : '') + '.png');
         await p.screenshot({ path: file, fullPage: height === 0 }); console.log(file);
     }
     await b.close();

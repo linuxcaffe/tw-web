@@ -4,7 +4,7 @@
 
 **Taskwarrior in your browser, and on your phone. All of it: your filters, your reports, your hooks.**
 
-![tw-web's List, Kanban, Agenda and Calendar views](images/hero-four-views.png)
+![tw-web's List, Kanban, Agenda, Calendar and Dashboard views, light and dark, and three of them on a phone](images/hero-five-views.webp)
 
 Most web front ends hide Taskwarrior behind something simpler, and the moment you need a real filter or a hook, you're
 back at the terminal. tw-web lets Taskwarrior show through. Every change it makes is a `task` command, so you can go back
@@ -65,6 +65,8 @@ open `http://your-computer:5000` in the phone's browser. Nothing else to set up,
 
 **On the phone itself.** On Android, Taskwarrior, your tasks and tw-web can all live on the phone, work offline, and sync
 with your computer. [mobilize](https://github.com/linuxcaffe/tw-mobilize) sets it up, in three lines.
+
+![the List, Kanban, Calendar and Dashboard on a phone, light and dark](images/phones.webp)
 
 Either way, choose **Add to Home Screen** in the phone's browser and it opens like any other app. More:
 [On a phone](docs/help/tw-web/phone.md).
@@ -134,6 +136,9 @@ tw-web needs none of these, and each adds something. Install them with `tw -I`, 
 
 - **There is no login, and there is a real terminal in it.** So tw-web answers only your own computer, and your own devices
   over Tailscale. Don't open it to other networks.
+- **It doesn't need a good connection, or any.** The server is on your own device and the pages load nothing from outside.
+  Only syncing and the check for updates use the network, and they catch up when there is one. tw-web was built on a slow
+  line that often drops.
 - **Your tasks stay Taskwarrior's.** tw-web has no data of its own but its settings.
 - **It has its own context.** Choosing one in tw-web doesn't change `task context` in a terminal, or the other way round.
 - **Is it tested?** After every push: more than 900 tests of the server, and more than 100 checks that use the pages in a
