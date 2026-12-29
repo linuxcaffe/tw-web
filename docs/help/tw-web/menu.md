@@ -1,7 +1,7 @@
 ---
 title: "The menu"
 category: "Getting started"
-summary: "Everything behind the logo: About, Projects, Tags, Stats, Dashboard, History, Apps, Settings, Sync, Terminal, Help"
+summary: "Everything behind the logo: About, Apps, Dashboard, Help, History, Projects, Settings, Stats, Sync, Tags, Terminal"
 ---
 # The menu
 
@@ -17,27 +17,27 @@ Click the logo at the top again to close the menu.
 
 **About** says what Taskwarrior and tw-web are, with links to [taskwarrior.org](https://taskwarrior.org) and the awesome-taskwarrior fleet.
 
+**Apps** lists the awesome-taskwarrior apps, to install, update and remove: see [Apps](apps.md).
+
+**Dashboard** shows what's open, overdue and done, now or on any past day; **Taskwarrior** beside the logo opens it too: see [Dashboard](dashboard.md).
+
+**Help** is this Help. `?` opens it from anywhere, and `Esc` or `?` takes you back to the view you came from.
+
+**History** lists what changed in your tasks, when, and by which user and station: see [History](history.md).
+
 **Projects** is the project tree, the same as the List's left sidebar: indented by level, a count beside each, an arrow to fold a parent away.
 Click a project to filter by it.
 On a phone, where the sidebars don't fit, this is how you get to them.
 
-**Tags** is the Tags sidebar in a panel, with its three modes, **active**, **all** and **virtual** (see [List](list.md#the-sidebars)).
+**Settings** is where tw-web's own settings live: see [Settings](settings.md).
 
 **Stats** is `task stats`: how many tasks of each kind, how big the data is, and more, as a table.
 
-**Dashboard** shows what's open, overdue and done, now or on any past day; **Taskwarrior** beside the logo opens it too: see [Dashboard](dashboard.md).
-
-**History** lists what changed in your tasks, when, and by which user and station: see [History](history.md).
-
-**Apps** lists the awesome-taskwarrior apps, to install, update and remove: see [Apps](apps.md).
-
-**Settings** is where tw-web's own settings live: see [Settings](settings.md).
-
 **Sync** opens the Sync dialog, for [gittw](https://github.com/linuxcaffe/gittw): what's waiting to go, a **Sync Now** button, and **Undo** for the last change to a task. See [Syncing](sync.md).
 
-**Terminal** opens the console with your own shell (or press `t`): see [The terminal console](console.md).
+**Tags** is the Tags sidebar in a panel, with its three modes, **active**, **all** and **virtual** (see [List](list.md#the-sidebars)).
 
-**Help** is this Help. `?` opens it from anywhere, and `Esc` or `?` takes you back to the view you came from.
+**Terminal** opens the console with your own shell (or press `t`): see [The terminal console](console.md).
 
 ## At the bottom
 

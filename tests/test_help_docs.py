@@ -108,3 +108,11 @@ def test_importer_rewrites():
     assert imp.rewrite_links('[t](/tools)', False, kept) == '[t](https://taskwarrior.org/tools)'
     assert imp.rewrite_links('[![s](/images/a.png)](/images/a.png)', False, kept) == \
         '[image: s](https://taskwarrior.org/images/a.png)'
+
+
+def test_the_menu_is_alphabetical_and_its_help_page_follows():
+    nav = (Path(__file__).parent.parent / 'nav.js').read_text()
+    items = re.findall(r"'(\w+)'", re.search(r'MENU_ITEMS = \[(.*?)\]', nav)[1])
+    page = (Path(__file__).parent.parent / 'docs/help/tw-web/menu.md').read_text()
+    listed = re.findall(r'^\*\*(\w+)\*\*', page.split('## The items')[1].split('## At the bottom')[0], re.M)
+    assert items == sorted(items) == listed

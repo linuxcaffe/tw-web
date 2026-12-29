@@ -96,7 +96,7 @@
         { id: 'deleted',   label: 'Deleted'   },
     ];
 
-    const MENU_ITEMS = ['About', 'Projects', 'Tags', 'Stats', 'Dashboard', 'History', 'Apps', 'Settings', 'Sync', 'Terminal', 'Help'];
+    const MENU_ITEMS = ['About', 'Apps', 'Dashboard', 'Help', 'History', 'Projects', 'Settings', 'Stats', 'Sync', 'Tags', 'Terminal'];   // alphabetical
 
     // ── State ─────────────────────────────────────────────────────────────────
     function defaultState() {
