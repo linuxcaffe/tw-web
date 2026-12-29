@@ -80,6 +80,10 @@ An alias for a filter is a filter. With `alias.shop=description.has:'^(buy|get)'
 `shop project:home` narrows it further, and the filter shown is what `shop` stands for.
 After adding an alias, reload the page.
 
+Task replaces an alias wherever it stands on the line, so with that one, `add go to the shop` makes a task called "go to the".
+Choose names you wouldn't use in a task, or put `--` before the text: `add +errand -- go to the shop`.
+The Add dialog isn't affected.
+
 A line starting with a task ID (`253 done`) is a command too.
 
 ## Confirmations
