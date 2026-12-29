@@ -119,6 +119,40 @@ async function cardTexts(pg, scope = '#tasks-container') {
     return pg.$$eval(`${scope} .card-desc-text`, els => els.map(e => e.textContent));
 }
 
+// A phone-sized page and its finger. The page judges a touch by the events' own times (a swipe is quick, a
+// hold is long), so swipe() stamps them itself, 16 ms apart, and sends them in one go: on a busy machine the
+// same swipe used to take longer than a swipe may, or its first move came after the press timer.
+async function phone(pg) {
+    const ctx = await pg.context().browser().newContext({ viewport: { width: 390, height: 740 }, isMobile: true,
+                                                          hasTouch: true, deviceScaleFactor: 2 });
+    const p = await ctx.newPage();
+    p.on('dialog', d => d.accept());
+    const cdp = await ctx.newCDPSession(p);
+    const touch = (type, x, y, at) => cdp.send('Input.dispatchTouchEvent',
+        { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], ...(at && { timestamp: at / 1000 }) });
+    // no slide running and nothing gliding on after a swipe: a touch before that is ignored, or stops the glide
+    const still = () => p.evaluate(async () => {
+        const at = () => [scrollX, scrollY, ...[...document.querySelectorAll('.fc-view-harness, #kb-board, #kb-board *')]
+            .flatMap(e => [e.scrollTop, e.scrollLeft])].join() + (document.querySelector('.fc-view-harness, #kb-board')?.style.transform || '');
+        const busy = () => (typeof _sliding !== 'undefined' && _sliding) || (typeof _kbSliding !== 'undefined' && _kbSliding);
+        for (let was = null, same = 0, n = 0; same < 4 && n < 100; n++) {
+            const now = at();
+            same = now === was && !busy() ? same + 1 : 0;
+            was = now;
+            await new Promise(r => setTimeout(r, 50));
+        }
+    });
+    async function swipe(x, y, dx, dy, steps = 8) {
+        await still();
+        const t0 = Date.now(), sent = [touch('touchStart', x, y, t0)];
+        for (let i = 1; i <= steps; i++) sent.push(touch('touchMove', x + dx * i / steps, y + dy * i / steps, t0 + 16 * i));
+        sent.push(touch('touchEnd', 0, 0, t0 + 16 * (steps + 1)));
+        await Promise.all(sent);
+        await still();
+    }
+    return { p, touch, swipe, still };
+}
+
 function check(fn) {
     (async () => {
         guard();
@@ -145,4 +179,4 @@ function check(fn) {
         });
 }
 
-module.exports = { check, expect, task, exportOne, B, sleep, cardTexts, withHolidays, withRecurrence, guard, playwright: loadPlaywright };
+module.exports = { check, expect, task, exportOne, B, sleep, cardTexts, withHolidays, withRecurrence, phone, guard, playwright: loadPlaywright };

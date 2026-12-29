@@ -1,22 +1,10 @@
 // A decided sideways swipe on the Calendar goes to the next or previous week, day or month, on a phone
 // (user 2026-10-24). A short flick, a mostly vertical swipe and a held task dragged sideways don't.
-const { check, expect, task, B, sleep } = require('./lib.cjs');
+const { check, expect, task, phone, B, sleep } = require('./lib.cjs');
 check(async pg => {
     task('add', 'scheduled:today+10h', '--', 'Swipe over me');
-    const ctx = await pg.context().browser().newContext({ viewport: { width: 390, height: 740 }, isMobile: true,
-                                                          hasTouch: true, deviceScaleFactor: 2 });
-    const p = await ctx.newPage();
-    const cdp = await ctx.newCDPSession(p);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent',
-        { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const { p, touch, swipe, still } = await phone(pg);
     const start = () => p.evaluate(() => calendar.view.currentStart.toISOString());
-    async function swipe(x, y, dx, dy, { hold = 0, steps = 8 } = {}) {
-        await touch('touchStart', x, y);
-        if (hold) await sleep(hold);
-        for (let i = 1; i <= steps; i++) { await touch('touchMove', x + dx * i / steps, y + dy * i / steps); await sleep(16); }
-        await touch('touchEnd');
-        await sleep(600);   // the slide
-    }
     await p.goto(B + '/calendar-planner.html');
     await p.waitForSelector('.fc-event');
     for (const view of ['timeGridWeek', 'timeGridDay', 'dayGridMonth']) {
@@ -50,8 +38,12 @@ check(async pg => {
     await sleep(400);
     ev = await p.$eval('.fc-timegrid-event', e => { const r = e.getBoundingClientRect();
         return { x: r.left + r.width / 2, y: r.top + 8 }; });
-    const put = p.waitForRequest(r => r.method() === 'PUT' && r.url().includes('/modify'), { timeout: 3000 }).catch(() => null);
-    await swipe(ev.x, ev.y, ev.x > 200 ? -60 : 60, 0, { hold: 500, steps: 12 });
+    const put = p.waitForRequest(r => r.method() === 'PUT' && r.url().includes('/modify'), { timeout: 10000 }).catch(() => null);
+    await touch('touchStart', ev.x, ev.y);
+    await p.waitForFunction(() => _fcDragging, null, { timeout: 5000 }).catch(() => expect(false, 'holding a task did not grab it'));
+    for (let i = 1; i <= 12; i++) { await touch('touchMove', ev.x + (ev.x > 200 ? -5 : 5) * i, ev.y); await sleep(16); }
+    await touch('touchEnd');
+    await still();
     expect(await start() === s0, 'dragging a held task sideways changed the week');
     expect(await put, 'dragging a held task sideways did not move it');
 });
