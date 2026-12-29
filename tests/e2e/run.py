@@ -35,6 +35,8 @@ context.either.read=description.has:'(alpha|beta)' or project:nowhere
 report.mine.columns=id,description
 report.mine.filter=status:pending
 alias.zz=information
+alias.ab=description.has:'^(alpha|beta)'
+alias.abmine=ab mine
 gittw.device=scratch
 """
 

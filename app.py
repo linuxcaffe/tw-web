@@ -1842,7 +1842,7 @@ _commands_cache_ts: float = 0.0
 
 @app.route('/api/commands')
 def get_commands():
-    """task _commands (reports included, custom ones too), _aliases, and abbreviation.minimum;
+    """task _commands (reports included, custom ones too), the aliases and what they stand for, and abbreviation.minimum;
     and whether `fzf` opens the picker here."""
     global _commands_cache, _commands_cache_ts
     if time.time() - _commands_cache_ts < 30:
@@ -1850,11 +1850,14 @@ def get_commands():
     def words(*args):
         r = run_task_command(['task', 'rc.context=none'] + list(args), readonly=True)
         return r['stdout'].split() if r['success'] else None
-    commands, aliases = words('_commands'), words('_aliases')
+    commands = words('_commands')
+    show = run_task_command(['task', 'rc.context=none', '_show'], readonly=True)
+    aliases = dict(line[len('alias.'):].partition('=')[::2] for line in show['stdout'].splitlines()
+                   if line.startswith('alias.')) if show['success'] else {}
     if commands is None:
         return jsonify({'success': False, 'error': 'task _commands failed'}), 500
     minimum = words('_get', 'rc.abbreviation.minimum') or ['2']
-    _commands_cache = {'success': True, 'commands': commands, 'aliases': aliases or [],
+    _commands_cache = {'success': True, 'commands': commands, 'aliases': list(aliases), 'alias_values': aliases,
                        'abbreviation_minimum': int(minimum[0]) if minimum[0].isdigit() else 2,
                        'fzf': bool(_picker())}
     _commands_cache_ts = time.time()

@@ -13,6 +13,7 @@
  *   TW.stamp.seen() / .set(s)         the task data's state this page has (X-Tasks-Stamp, bug 19):
  *                                     nav.js reloads the view when the server's moves past it
  *   TW.commands.vocab()               task's commands and aliases (/api/commands), fetched once per page
+ *   TW.commands.expandAliases(cmd, v) command mode: cmd with its aliases replaced by what they stand for
  *   TW.commands.isFilterOnly(cmd, v)  command mode: true when cmd has no command word (a raw filter)
  *   TW.commands.pickerArgs(cmd, v)    command mode: what `fzf` (tw-fzf) is given, or null if cmd isn't the picker
  *
@@ -180,6 +181,26 @@ const TW = (() => {
         return v.commands.filter(c => c.startsWith(t)).length === 1;
     }
 
+    // cmd with each alias in it replaced, as task does it: a whole word, before any --, nested ones too.
+    // An alias that goes round in a circle, stands for nothing or has a setting (rc.…) is left alone, and
+    // as an alias left in a line counts as a command, the console runs it.
+    function expandAliases(cmd, v) {
+        const values = v?.alias_values || {};
+        const WORD = /(?:"[^"]*"|'[^']*'|[^\s"']|["'])+/g;
+        let text = cmd.trim();
+        for (let i = 0; i < 10; i++) {
+            let ended = false;
+            const next = text.replace(WORD, word => {
+                ended ||= word === '--';
+                const value = !ended && Object.hasOwn(values, word) ? values[word].trim() : '';
+                return value && !/(^|\s)rc[.:=]/.test(value) ? value : word;
+            });
+            if (next === text) return text;
+            text = next;
+        }
+        return cmd.trim();
+    }
+
     // A leading task ID ("12", "3-5,7") means a command too. Without the vocabulary (v null),
     // say no: the console runs it and task decides.
     function isFilterOnly(cmd, v) {
@@ -199,5 +220,5 @@ const TW = (() => {
     }
 
     return { stamp, store: { read, save, invalidate }, api: { get, write, handleWriteResult, networkError, NO_ANSWER },
-             commands: { vocab, isCommandWord, isFilterOnly, pickerArgs }, nbHealth, NB_MISSING };
+             commands: { vocab, isCommandWord, expandAliases, isFilterOnly, pickerArgs }, nbHealth, NB_MISSING };
 })();

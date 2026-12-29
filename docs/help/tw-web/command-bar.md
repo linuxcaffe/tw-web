@@ -70,11 +70,15 @@ Without them, `fzf` is a filter like any other word.
 A command word is anything Taskwarrior itself would take as one:
 
 - a command or report, your own custom reports included (`ghistory`, `next`, `mylist`)
-- an alias from your taskrc
+- an alias from your taskrc, if there is a command in what it stands for (`rm`, for `delete`)
 - an abbreviation long enough to name just one command, at least `abbreviation.minimum` letters (2 by default)
 
 So `mod` and `proj` are commands, but `co` is read as a filter, since it could be `columns`, `config`, `count` and more.
 The **Commands** tab of this Help lists every command `task` knows here, yours included.
+
+An alias for a filter is a filter. With `alias.shop=description.has:'^(buy|get)'` in your taskrc, `shop` filters the List,
+`shop project:home` narrows it further, and the filter shown is what `shop` stands for.
+After adding an alias, reload the page.
 
 A line starting with a task ID (`253 done`) is a command too.
 

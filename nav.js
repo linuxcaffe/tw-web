@@ -1202,10 +1202,12 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
             return;
         }
 
-        // Filter-only expression (no command word, by task's own list) → raw filter on the List
-        if (TW.commands.isFilterOnly(cmd, vocab)) {
+        // Filter-only expression (no command word, by task's own list) → raw filter on the List.
+        // An alias for a filter goes as what it stands for: _RAW_NAMES_STATUS and the server read the text
+        const filter = TW.commands.expandAliases(cmd, vocab);
+        if (TW.commands.isFilterOnly(filter, vocab)) {
             inp.value = '';
-            setRawFilter(cmd);
+            setRawFilter(filter);
             if (!onList()) {
                 window.location.href = './';
             }

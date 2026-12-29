@@ -52,6 +52,29 @@ t('isFilterOnly: a leading ID or ID list is a command', () => {
     for (const c of ['12', '3-5,7 done', '12 +x']) assert.ok(!C.isFilterOnly(c, V), c);
 });
 t('isFilterOnly: without the vocabulary, the console decides', () => assert.ok(!C.isFilterOnly('project:work', null)));
+t('expandAliases: each whole word that is an alias, nested ones too', () => {
+    const A = { ...V, aliases: ['shop', 'mine2', 'both', 'rm', 'a', 'b', 'quiet', 'empty', 'novalue', 'cash'],
+                alias_values: { shop: "description.has:'^(buy|get|find)'", mine2: 'project:x mine', both: 'shop +next', rm: 'delete',
+                                a: 'b', b: 'a', quiet: 'rc.context:none +x', empty: '', cash: "/$&/" } };
+    const shop = A.alias_values.shop;
+    for (const [cmd, want] of [['shop', shop], ['  shop   project:home', `${shop}   project:home`], ['both', `${shop} +next`],
+                               ['cash', '/$&/'], ['project:home', 'project:home']]) {
+        assert.strictEqual(C.expandAliases(cmd, A), want, cmd);
+        assert.ok(C.isFilterOnly(want, A), cmd);
+    }
+    // a command stays one
+    for (const cmd of ['rm', 'mine2', '12 shop', 'add shop']) assert.ok(!C.isFilterOnly(C.expandAliases(cmd, A), A), cmd);
+    // what can't be a filter is left as it is, so the console runs it, as before
+    for (const cmd of ['a', 'quiet', 'empty', 'novalue', '-- shop']) {
+        assert.strictEqual(C.expandAliases(cmd, A), cmd);
+        assert.ok(!C.isFilterOnly(cmd, A), cmd);
+    }
+    // not a whole word of the line: not the alias, as for task
+    for (const cmd of ["description.has:'the shop here'", '"to shop today"', '(shop', 'Shop', 'constructor'])
+        assert.strictEqual(C.expandAliases(cmd, A), cmd);
+    assert.strictEqual(C.expandAliases('shop', V), 'shop');         // a server that sends no values
+    assert.strictEqual(C.expandAliases('shop', null), 'shop');
+});
 t('pickerArgs: fzf before any command word, where the picker is installed', () => {
     const F = { ...V, fzf: true };
     for (const [cmd, want] of [['fzf', ''], ['fzf garden shed', 'garden shed'], ['+work  fzf garden', '+work garden'],

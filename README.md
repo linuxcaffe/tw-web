@@ -395,7 +395,7 @@ add Clean the kitchen due:tom   # adds a task
 
 Filter-only expressions are applied as a raw filter on the task list. Anything with a command word, or starting with a task ID, opens in the inline PTY console, where hooks and prompts work normally. Press any key to dismiss the console after the command finishes.
 
-A command word is one Taskwarrior itself would take: a command or report (custom ones too), an alias, or an unambiguous abbreviation of a command at least `abbreviation.minimum` letters long (default 2). So `mod` and `proj` are commands, while `co` is a filter, since it could be `columns`, `config`, `count` and more. Bulk changes ask for confirmation in the console, as they do in a shell (`bulk`, `confirmation`).
+A command word is one Taskwarrior itself would take: a command or report (custom ones too), an alias with a command in it, or an unambiguous abbreviation of a command at least `abbreviation.minimum` letters long (default 2). So `mod` and `proj` are commands, while `co` is a filter, since it could be `columns`, `config`, `count` and more. An alias for a filter (`alias.shop=description.has:buy`) is applied as that filter. Bulk changes ask for confirmation in the console, as they do in a shell (`bulk`, `confirmation`).
 
 **Menu → Terminal** (or `t`) opens the same console with your shell.
 

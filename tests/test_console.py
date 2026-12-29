@@ -170,7 +170,8 @@ def test_removed_helpers(app_module, name):
 
 def test_commands_lists_commands_aliases_and_abbreviation(client, app_module, monkeypatch):
     calls = []
-    out = {'_commands': 'add\nlist\nmine\nsynchronize\n', '_aliases': 'burndown\nrm\n', '_get': '3\n'}
+    out = {'_commands': 'add\nlist\nmine\nsynchronize\n', '_show': "alias.burndown=burndown.weekly\nalias.rm=delete\n"
+           "alias.shop=description.has:'^(a|b)=c'\nalias...=+LATEST\nreport.alias.x=y\n", '_get': '3\n'}
     def fake(args, readonly=False, extra_overrides=None, extra_env=None):
         calls.append((list(args), readonly))
         return {'success': True, 'stdout': out[next(a for a in args if a in out)], 'stderr': ''}
@@ -179,7 +180,9 @@ def test_commands_lists_commands_aliases_and_abbreviation(client, app_module, mo
     app_module._commands_cache_ts = 0
     r = client.get('/api/commands').get_json()
     assert r == {'success': True, 'commands': ['add', 'list', 'mine', 'synchronize'],
-                 'aliases': ['burndown', 'rm'], 'abbreviation_minimum': 3, 'fzf': True}
+                 'aliases': ['burndown', 'rm', 'shop', '..'],
+                 'alias_values': {'burndown': 'burndown.weekly', 'rm': 'delete', 'shop': "description.has:'^(a|b)=c'", '..': '+LATEST'},
+                 'abbreviation_minimum': 3, 'fzf': True}
     assert all(ro for _, ro in calls)                       # reads: hooks off
     n = len(calls)
     client.get('/api/commands')
