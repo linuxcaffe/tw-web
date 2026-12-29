@@ -131,7 +131,15 @@ class TaskCardManager {
         const dueHtml   = this._due(task.due);
         const schedHtml = this._sched(task.scheduled);
         const durHtml   = task.sched_duration ? `<span class="card-dur">⏱ ${this._fmtDur(this._parseDur(task.sched_duration))}</span>` : '';
-        const tagsHtml  = tags.map(t => `<span class="card-tag">+${this._e(t)}</span>`).join('');
+        const symHtml   = (label, symbol) => {
+            label = this._e(label).replace(/"/g, '&quot;');   // _e leaves quotes alone
+            return `<span class="card-ind" role="img" title="${label}" aria-label="${label}">${this._e(symbol)}</span>`;
+        };
+        // A tag with a symbol has both here: a line shows the symbol, an open card the name (styles.css)
+        const tagsHtml  = tags.map(t => {
+            const symbol = TW.indicators.tag(t);
+            return `<span class="card-tag${symbol ? ' has-ind' : ''}">+${this._e(t)}</span>` + (symbol ? symHtml(`+${t}`, symbol) : '');
+        }).join('');
 
         const anns = task.annotations || [];
         const annHtml = anns.length
@@ -162,10 +170,7 @@ class TaskCardManager {
         const recurClass  = recur ? ` recur-${recur}` : '';
         const dotHtml     = (priClass || recur) ? `<span class="card-pri-dot ${priClass}${recurClass}"></span>` : '';
         // user:, group: … as symbols, on a line only: a card's extras spell them out
-        const indHtml     = TW.indicators.of(task).map(({ name, value, symbol }) => {
-            const label = this._e(`${name}:${value}`).replace(/"/g, '&quot;');   // _e leaves quotes alone
-            return `<span class="card-ind" role="img" title="${label}" aria-label="${label}">${this._e(symbol)}</span>`;
-        }).join('');
+        const indHtml     = TW.indicators.of(task).map(({ name, value, symbol }) => symHtml(`${name}:${value}`, symbol)).join('');
         const metaContent = proj + dueHtml + schedHtml + durHtml + tagsHtml + indHtml;
         const metaHtml    = metaContent ? `<div class="card-meta">${metaContent}</div>` : '';
         if (anns.length) card.dataset.annotated = '1';

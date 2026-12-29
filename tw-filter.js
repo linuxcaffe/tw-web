@@ -58,9 +58,10 @@ TW.sort = (() => {
 // The symbols a task's UDAs show on its line: uda.user.djp.indicator for user:djp, else
 // uda.user.indicator for any user. Plain letters and digits (R, W, K) are for task's own reports and
 // don't show here. Handed over by nav.js and kept in localStorage, as the priority order is.
+// tag(name) is a tag's symbol, from tag.<name>.indicator, or ''.
 TW.indicators = (() => {
-    const KEY = 'tw-indicators';
-    let map = {};
+    const KEY = 'tw-indicators', TAG_KEY = 'tw-tag-indicators';
+    let map = {}, tags = {};
 
     // next: {uda: {value: symbol, '': symbol}}. Returns true when it changed
     function set(next) {
@@ -72,7 +73,20 @@ TW.indicators = (() => {
     }
     try { set(JSON.parse(localStorage.getItem(KEY))); } catch {}
 
+    // next: {tag: symbol}. Returns true when it changed
+    function setTags(next) {
+        const json = JSON.stringify(next || {});
+        if (json === JSON.stringify(tags)) return false;
+        tags = JSON.parse(json);
+        try { localStorage.setItem(TAG_KEY, json); } catch {}
+        return true;
+    }
+    try { setTags(JSON.parse(localStorage.getItem(TAG_KEY))); } catch {}
+
     const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
+
+    const shows = symbol => !!symbol && !/^[\p{L}\p{N}]+$/u.test(symbol);
+    const tag = name => shows(own(tags, name)) ? own(tags, name) : '';
 
     // [{ name, value, symbol }], by attribute name
     function of(task) {
@@ -80,11 +94,11 @@ TW.indicators = (() => {
             const value = String(own(task, name) ?? '');
             if (!value) return [];
             const symbol = own(map[name], value) ?? own(map[name], '');
-            return symbol && !/^[\p{L}\p{N}]+$/u.test(symbol) ? [{ name, value, symbol }] : [];
+            return shows(symbol) ? [{ name, value, symbol }] : [];
         });
     }
 
-    return { set, of };
+    return { set, setTags, of, tag };
 })();
 
 // ── TW.filter ─────────────────────────────────────────────────────────────────

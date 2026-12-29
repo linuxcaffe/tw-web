@@ -18,3 +18,18 @@ def test_config_has_uda_indicators(client):
         assert 'empty' not in got
     finally:
         rc.write_text(before)
+
+
+def test_config_has_tag_indicators(client):
+    rc = Path(os.environ['TASKRC'])
+    before = rc.read_text()
+    get = lambda: client.get('/api/config').get_json()
+    try:
+        assert get()['tag_indicators'] == {}      # tag.indicator=+ is every tag's, not a tag's
+        rc.write_text(before + '\ntag.car.indicator=🚗\ntag.a.b.indicator=🅰\ntag.empty.indicator=\n'
+                      'color.tag.car.indicator=red\n')
+        got = get()
+        assert got['tag_indicators'] == {'car': '🚗', 'a.b': '🅰'}
+        assert 'car' not in got['indicators']
+    finally:
+        rc.write_text(before)

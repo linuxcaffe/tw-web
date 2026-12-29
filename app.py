@@ -2378,22 +2378,27 @@ def station():
     return jsonify({'station': _station_name(), 'recurrence': _runs_recurrence()})
 
 _INDICATOR_RE = re.compile(r'uda\.([^.=]+)\.(?:([^=]+)\.)?indicator=(.*\S.*)')
+_TAG_INDICATOR_RE = re.compile(r'tag\.(.+)\.indicator=(.*\S.*)')
 
 @app.route('/api/config', methods=['GET'])
 def get_config():
     """Return current UI settings (settings.json > config.py > defaults), plus two of task's own,
     read-only here: priority_values (uda.priority.values), the order TW.sort uses, and indicators,
     {uda: {value: symbol}} from uda.<uda>.<value>.indicator, with uda.<uda>.indicator (what task's
-    own reports show) under the value ''."""
+    own reports show) under the value ''; and tag_indicators, {tag: symbol} from tag.<tag>.indicator."""
     r = run_task_command(['task', 'rc.context=none', '_show'], readonly=True)
-    priorities, indicators = '', {}
+    priorities, indicators, tag_indicators = '', {}, {}
     for line in r['stdout'].splitlines() if r['success'] else []:
         if line.startswith('uda.priority.values='):
             priorities = line.split('=', 1)[1].strip()
         m = _INDICATOR_RE.match(line)
         if m:
             indicators.setdefault(m.group(1), {})[m.group(2) or ''] = m.group(3).strip()
-    return jsonify({**_load_settings(), 'priority_values': priorities, 'indicators': indicators})
+        m = _TAG_INDICATOR_RE.match(line)
+        if m:
+            tag_indicators[m.group(1)] = m.group(2).strip()
+    return jsonify({**_load_settings(), 'priority_values': priorities, 'indicators': indicators,
+                    'tag_indicators': tag_indicators})
 
 @app.route('/api/config', methods=['POST'])
 def set_config():

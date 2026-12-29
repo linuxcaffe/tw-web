@@ -180,7 +180,23 @@ Point at a symbol to see the attribute and value; an open card spells them out i
 An indicator made of plain letters or digits, like the `K` above, doesn't show in tw-web.
 
 Put them in your `.taskrc`, or in `~/.task/local.rc` for this device only.
-Taskwarrior's own reports show the attribute's symbol for every value, in a `user.indicator` column.
+Taskwarrior 2.7's own reports show the same symbols, in a `user.indicator` column; 2.6 shows the attribute's for every value.
+
+### Symbols for tags
+
+A tag can have a symbol too:
+
+```
+tag.car.indicator=🚗
+tag.home.indicator=🏠
+```
+
+A task's line shows 🚗 in place of `+car`, and an open card shows the name. Tags without a symbol show their names in both.
+Point at a symbol to see which tag it is.
+The tag itself is still `car`: that's what you type, filter on and use in a [context](../taskwarrior/context.md).
+Plain letters and digits don't show here either.
+
+Taskwarrior 2.7's own reports show the symbols in a `tags.indicator` column.
 
 ### Priority
 

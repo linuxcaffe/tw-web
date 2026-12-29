@@ -31,6 +31,14 @@ t('indicators: a value\'s own symbol, else the attribute\'s; letters and unset a
     assert.strictEqual(got({ user: 'djp' }), '');
 });
 
+t('indicators: a tag\'s own symbol; letters, other tags and inherited names show none', () => {
+    assert.strictEqual(I.setTags({ car: '🚗', bug: 'B' }), true);
+    assert.strictEqual(I.setTags({ car: '🚗', bug: 'B' }), false);
+    assert.strictEqual(['car', 'Car', 'bug', 'home', 'constructor'].map(I.tag).join('|'), '🚗||||');
+    assert.strictEqual(I.setTags(undefined), true);
+    assert.strictEqual(I.tag('car'), '');
+});
+
 const tasks = [
     { description: 'Buy milk',   project: 'home',      priority: 'H', tags: ['shop'] },
     { description: 'Write spec', project: 'work.docs', priority: '2', tags: [] },
