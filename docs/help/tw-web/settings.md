@@ -192,11 +192,14 @@ tag.home.indicator=🏠
 ```
 
 A task's line shows 🚗 in place of `+car`, and an open card shows the name. Tags without a symbol show their names in both.
+
+![the List as rows, with a symbol for each of the tags errand, outside, online, call and tools, and the names of the others](../../../images/list-tag-symbols.png)
+
 Point at a symbol to see which tag it is.
 The tag itself is still `car`: that's what you type, filter on and use in a [context](../taskwarrior/context.md).
 Plain letters and digits don't show here either.
 
-Taskwarrior 2.7's own reports show the symbols in a `tags.indicator` column.
+Taskwarrior 2.7's own reports show the symbols in a `tags.indicator` column: see [Tags](../taskwarrior/tags.md#symbols-for-tags).
 
 ### Priority
 

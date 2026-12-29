@@ -95,3 +95,30 @@ Here is the full list of supported virtual tags:
 * `PRIORITY`  - Does the task have a priority? (2.5.0)
 * `PROJECT`   - Does the task have a project? (2.5.0)
 * `LATEST`    - Is the task the most recently added task? (2.5.0)
+
+## Symbols for Tags
+
+*New in Taskwarrior 2.7.*
+
+A task with several tags takes a lot of room in a report.
+The `tags.indicator` column is narrow: it shows a `+` for a task that has any tags.
+In 2.7 a tag can have a symbol of its own there:
+
+    tag.car.indicator=🚗
+    tag.home.indicator=🏠
+
+A task with the tags `car` and `home` now shows 🚗🏠, in the order of the tags' names.
+Tags without a symbol share one `+` (`tag.indicator`) at the end, so `car` and `bug` show 🚗+.
+
+To see it, use `tags.indicator` in place of `tags` in a report's columns:
+
+    $ task config report.list.columns 'id,project,tags.indicator,due,description,urgency'
+    $ task config report.list.labels  'ID,Project,Tags,Due,Description,Urg'
+
+Only the drawing changes.
+The tag is still `car`: you add it with `+car` and filter on it with `task +car list`, and `task info` and the plain `tags` column show its name.
+
+A symbol can be any text, such as a letter.
+With an emoji, choose one that is a single character: flags and joined ones (families, professions) can put a report's columns out of line.
+
+Taskwarrior 2.6 ignores these settings and shows its one `+`, so they are safe in a configuration that both use.

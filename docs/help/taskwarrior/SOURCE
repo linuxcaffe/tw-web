@@ -41,3 +41,5 @@ Changed since the import (page: what and why):
     shows it above the page) where 2.x's plain-text data files or Taskserver matter.
   recurrence.md (2026-12-23): a first section on recurrence by rules (r, type:chain, convert) in
     Taskwarrior 2.7; the imported text follows under "The older recurrence". Source: 2.7's task(1).
+  tags.md (2026-12-29): a last section on tag.<tag>.indicator, new in Taskwarrior 2.7. Source: 2.7's
+    taskrc(5), with its settings tried on task 2.7.0-dev (b74fc826f) and 2.6.2.
