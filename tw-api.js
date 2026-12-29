@@ -14,6 +14,7 @@
  *                                     nav.js reloads the view when the server's moves past it
  *   TW.commands.vocab()               task's commands and aliases (/api/commands), fetched once per page
  *   TW.commands.isFilterOnly(cmd, v)  command mode: true when cmd has no command word (a raw filter)
+ *   TW.commands.pickerArgs(cmd, v)    command mode: what `fzf` (tw-fzf) is given, or null if cmd isn't the picker
  *
  * Every write that can change tasks goes through TW.api.write, so no page has to remember to
  * invalidate. A write that never got an answer still invalidates: it may have reached the server.
@@ -188,6 +189,15 @@ const TW = (() => {
         return !tokens.some(tok => isCommandWord(tok, v));
     }
 
+    // `fzf garden`, `+work fzf garden`, as tw reads its keywords: before any command word, so
+    // `add try fzf` adds a task. Null where the picker isn't installed: then it's a filter, as ever.
+    function pickerArgs(cmd, v) {
+        const tokens = cmd.trim().split(/\s+/);
+        const at = tokens.indexOf('fzf');
+        if (!v?.fzf || at < 0 || tokens.slice(0, at).some(tok => tok === '--' || isCommandWord(tok, v))) return null;
+        return [...tokens.slice(0, at), ...tokens.slice(at + 1)].join(' ');
+    }
+
     return { stamp, store: { read, save, invalidate }, api: { get, write, handleWriteResult, networkError, NO_ANSWER },
-             commands: { vocab, isCommandWord, isFilterOnly }, nbHealth, NB_MISSING };
+             commands: { vocab, isCommandWord, isFilterOnly, pickerArgs }, nbHealth, NB_MISSING };
 })();

@@ -52,7 +52,14 @@ t('isFilterOnly: a leading ID or ID list is a command', () => {
     for (const c of ['12', '3-5,7 done', '12 +x']) assert.ok(!C.isFilterOnly(c, V), c);
 });
 t('isFilterOnly: without the vocabulary, the console decides', () => assert.ok(!C.isFilterOnly('project:work', null)));
-
+t('pickerArgs: fzf before any command word, where the picker is installed', () => {
+    const F = { ...V, fzf: true };
+    for (const [cmd, want] of [['fzf', ''], ['fzf garden shed', 'garden shed'], ['+work  fzf garden', '+work garden'],
+                               ["fzf 'done", "'done"], ['add try fzf', null], ['-- fzf', null], ['fzfs', null], ['project:work', null]])
+        assert.strictEqual(C.pickerArgs(cmd, F), want, cmd);
+    assert.strictEqual(C.pickerArgs('fzf', V), null);        // not installed: a filter, as before
+    assert.strictEqual(C.pickerArgs('fzf', null), null);
+});
 
 // ── TW.api.networkError: "Failed to fetch" says what happened (step 7, item 1) ─
 const checks = [];

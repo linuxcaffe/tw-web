@@ -199,8 +199,10 @@
 
     // kind 'task' runs `task <cmd>`, 'shell' runs a shell command line; an empty cmd opens a shell;
     // 'tw' runs `tw <cmd>`, only -I, -u or -r APP (Menu → Apps)
+    // 'fzf' runs the picker (tw-fzf) in `context`; it fills the terminal, so it gets a taller one and its size
     // reason: a hook's reason for the terminal (tw_needs_pty), shown before the command
-    async function openPty(cmd, { autoClose = true, kind = 'task', reason = '' } = {}) {
+    async function openPty(cmd, { autoClose = true, kind = 'task', reason = '', context = '' } = {}) {
+        const picker = kind === 'fzf';
         const out = document.getElementById('tw-cmd-output');
         if (!out) return;
 
@@ -213,15 +215,17 @@
         }
 
         // Build output bar container
-        const _ptyLabel = cmd ? (kind === 'shell' ? cmd : kind + ' ' + cmd) : 'terminal';
+        const _ptyLabel = cmd || picker ? (kind === 'shell' ? cmd : (kind + ' ' + cmd).trim()) : 'terminal';
         out.innerHTML = `<div id="tw-pty-titlebar"><span>${esc(reason ? reason + ' · ' + _ptyLabel : _ptyLabel)}</span><button id="tw-cmd-output-close" title="Close">×</button></div><div id="tw-pty-container"></div><div id="tw-pty-resize-handle"></div>`;
         out.classList.add('active', 'pty-mode');
         out.querySelector('#tw-cmd-output-close')?.addEventListener('click', () => {
             out.classList.remove('pty-mode');
             _hideCmdOutput();
+            if (picker) ws?.close();
             if (_ptyTerm) { _ptyTerm.dispose(); _ptyTerm = null; }
         });
 
+        let ws = null;
         // Load terminal settings (height default, cwd, init script)
         let _ptyCfg = {};
         try { const r = await fetch('api/config'); _ptyCfg = await r.json(); } catch {}
@@ -236,13 +240,15 @@
         // Apply height: saved drag height takes priority, then settings default
         const _PTY_H_KEY = 'tw-pty-height';
         const savedH = parseInt(localStorage.getItem(_PTY_H_KEY) || '0');
-        const initH = savedH >= 60 ? savedH : _cfgHeight;
+        const initH = Math.max(savedH >= 60 ? savedH : _cfgHeight, picker ? Math.round(window.innerHeight * 0.6) : 0);
         container.style.height = initH + 'px';
+        const fit = h => {
+            const cell = term._core?._renderService?.dimensions?.css?.cell;
+            const cols = picker && cell?.width ? Math.max(20, Math.min(160, Math.floor((container.clientWidth - 28) / cell.width))) : 80;
+            term.resize(cols, Math.max(3, Math.floor((h - (picker ? 8 : 0)) / (cell?.height || 17))));
+        };
         // Defer resize so xterm has a rendered DOM to measure cell dimensions from
-        setTimeout(() => {
-            const cellH = term._core?._renderService?.dimensions?.css?.cell?.height || 17;
-            term.resize(80, Math.max(3, Math.floor(initH / cellH)));
-        }, 50);
+        const fitted = new Promise(r => setTimeout(() => { if (_ptyTerm === term) fit(initH); r(); }, 50));
 
         // Mouse-wheel: scroll xterm, don't propagate to page
         container.addEventListener('wheel', e => { e.preventDefault(); }, { passive: false });
@@ -257,8 +263,7 @@
             const onMove = ev => {
                 const newH = Math.max(60, startH + (ev.clientY - startY));
                 container.style.height = newH + 'px';
-                const cellH = term._core?._renderService?.dimensions?.css?.cell?.height || 17;
-                term.resize(80, Math.max(3, Math.floor(newH / cellH)));
+                fit(newH);
             };
             const onUp = () => {
                 handle.classList.remove('dragging');
@@ -271,8 +276,13 @@
         });
 
         const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-        const ws = new WebSocket(`${proto}://${location.host}${location.pathname.replace(/[^/]*$/, '')}ws/pty`);
+        ws = new WebSocket(`${proto}://${location.host}${location.pathname.replace(/[^/]*$/, '')}ws/pty`);
 
+        const _isBlank = t => {
+            const b = t.buffer.active;
+            for (let i = 0; i < b.length; i++) if (b.getLine(i)?.translateToString(true).trim()) return false;
+            return true;
+        };
         let _sessionEnded = false;
         function _closePty() {
             out.classList.remove('pty-mode');
@@ -280,15 +290,27 @@
             if (_ptyTerm === term) { term.dispose(); _ptyTerm = null; }
         }
 
-        ws.onopen = () => ws.send(JSON.stringify({
-            kind,
-            cmd,
-            cwd:  _ptyCfg.pty_cwd  || '',
-            init: _ptyCfg.pty_init || '',
-        }));
+        ws.onopen = async () => {
+            if (picker) await fitted;
+            ws.send(JSON.stringify({
+                kind,
+                cmd,
+                cwd:  _ptyCfg.pty_cwd  || '',
+                init: _ptyCfg.pty_init || '',
+                ...(picker ? { context, rows: term.rows, cols: term.cols } : {}),
+            }));
+            // A binary frame is the new size; what's typed goes as text
+            if (picker) term.onResize(({ rows, cols }) => {
+                if (ws.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode(JSON.stringify({ rows, cols })));
+            });
+        };
         ws.onmessage = e => {
             if (e.data === '\r\n[done]\r\n') {
-                term.writeln('\r\n\x1b[32m[done]\x1b[0m');
+                term.write('', () => {                      // once the output before it is drawn
+                    // The picker left with Esc ran nothing, so there's nothing to read: close at once
+                    if (picker && _isBlank(term)) autoClose = true;
+                    else term.writeln('\r\n\x1b[32m[done]\x1b[0m');
+                });
                 TW.store.invalidate();   // the command may have changed any task
                 document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: window.twNav.getState() }));
                 if (autoClose) {
@@ -298,9 +320,11 @@
             }
             term.write(e.data);
         };
-        ws.onclose = () => {
+        ws.onclose = async () => {
             TW.store.invalidate();
             document.dispatchEvent(new CustomEvent('tw-filter-change', { detail: window.twNav.getState() }));
+            if (_ptyTerm !== term) return;                      // closed with ×
+            await new Promise(r => term.write('', r));          // [done] is drawn, or autoClose set
             if (autoClose) {
                 _closePty();
             } else {
@@ -1170,8 +1194,16 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         _cmdHistPos = -1;
         _cmdHistDraft = '';
 
+        const vocab = await TW.commands.vocab();
+        const pick = TW.commands.pickerArgs(cmd, vocab);
+        if (pick !== null) {
+            inp.value = '';
+            openPty(pick, { kind: 'fzf', context: getState().context, autoClose: false });
+            return;
+        }
+
         // Filter-only expression (no command word, by task's own list) → raw filter on the List
-        if (TW.commands.isFilterOnly(cmd, await TW.commands.vocab())) {
+        if (TW.commands.isFilterOnly(cmd, vocab)) {
             inp.value = '';
             setRawFilter(cmd);
             if (!onList()) {

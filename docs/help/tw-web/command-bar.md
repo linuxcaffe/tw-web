@@ -37,6 +37,34 @@ diag
 It runs just as it would in a shell, so your hooks run, prompts get answered, and colours and charts look right.
 When it's done, the console says `[done]`; press any key to close it, and the view refreshes to show what changed.
 
+## Finding a task with `fzf`
+
+`fzf` opens a picker in the console, with your open tasks in it.
+Keep typing, and the list shrinks to what fits, even from bits of words: `grn hs` finds "Paint the greenhouse".
+
+```
+fzf
+fzf garden
++work fzf report
+```
+
+Words after `fzf` start the search, and `+tag`, `-tag` or `name:value` narrow the list first.
+It follows the context chosen in the nav bar.
+
+| Key | |
+|---|---|
+| `Enter` | show the task |
+| `Ctrl-E` | edit it |
+| `Ctrl-S` | start it, or stop it |
+| `Ctrl-X` | mark it done |
+| `Tab` | choose more than one |
+| `Ctrl-A` | every task, whatever the context, finished ones too |
+| `Ctrl-O` | back to the open ones |
+| `Esc` | leave, changing nothing |
+
+It needs [fzf](https://github.com/junegunn/fzf) and `tw-fzf` on the computer tw-web runs on.
+Without them, `fzf` is a filter like any other word.
+
 ## What counts as a command
 
 A command word is anything Taskwarrior itself would take as one:

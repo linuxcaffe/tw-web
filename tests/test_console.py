@@ -1,6 +1,6 @@
 """The terminal console and the signals that lead to it (consolidation step 4).
 
-- /ws/pty's first message says what to run: {kind: 'task' | 'shell', cmd, cwd, init}.
+- /ws/pty's first message says what to run: {kind: 'task' | 'shell' | 'fzf', cmd, cwd, init}.
 - A write whose hook needs a terminal (tw_needs_pty, or the legacy marker), times out, or spools
   a command tells the browser so in one shape, built by _hook_signals; the command it names is
   what follows `task`, quoted so the console splits it back into the same arguments (bugs 3, H2).
@@ -34,6 +34,35 @@ def test_pty_request_kinds(app_module, payload, argv, interactive):
 def test_pty_request_refuses_bad_input(app_module, payload):
     with pytest.raises(ValueError):
         app_module._pty_argv(payload, SH)
+
+
+@pytest.mark.parametrize('payload, args', [
+    ({'cmd': ''},                                        ['--context=none']),
+    ({'cmd': "+work 'garden", 'context': 'work'},        ['--context=work', '+work', "'garden"]),   # ' is fzf's, not a quote
+    ({'cmd': '$(id); ls', 'context': 'a b;c'},           ['--context=a b;c', '$(id);', 'ls']),      # arguments, no shell
+])
+def test_the_picker_gets_the_nav_bars_context(app_module, monkeypatch, payload, args):
+    monkeypatch.setattr(app_module, '_picker', lambda: '/x/tw-fzf')
+    assert app_module._pty_argv({'kind': 'fzf', **payload}, SH) == (['/x/tw-fzf', *args], False)
+
+
+def test_no_picker_says_so(app_module, monkeypatch):
+    monkeypatch.setattr(app_module.shutil, 'which', lambda name: None)
+    with pytest.raises(ValueError, match='not installed'):
+        app_module._pty_argv({'kind': 'fzf', 'cmd': ''}, SH)
+
+
+@pytest.mark.parametrize('size, want', [({'rows': 31, 'cols': 100}, (31, 100)), ({}, (24, 80)), (None, (24, 80)),
+                                        ({'rows': 'x', 'cols': 9}, (24, 80)), ({'rows': 0, 'cols': 99999}, (3, 500))])
+def test_terminal_size(app_module, size, want):
+    import os, pty
+    master, slave = pty.openpty()
+    try:
+        app_module._pty_size(master, size)
+        got = os.get_terminal_size(slave)
+        assert (got.lines, got.columns) == want
+    finally:
+        os.close(master); os.close(slave)
 
 
 # ── write results: the signals, one shape for every write route ───────────────
@@ -146,10 +175,11 @@ def test_commands_lists_commands_aliases_and_abbreviation(client, app_module, mo
         calls.append((list(args), readonly))
         return {'success': True, 'stdout': out[next(a for a in args if a in out)], 'stderr': ''}
     monkeypatch.setattr(app_module, 'run_task_command', fake)
+    monkeypatch.setattr(app_module, '_picker', lambda: '/x/tw-fzf')
     app_module._commands_cache_ts = 0
     r = client.get('/api/commands').get_json()
     assert r == {'success': True, 'commands': ['add', 'list', 'mine', 'synchronize'],
-                 'aliases': ['burndown', 'rm'], 'abbreviation_minimum': 3}
+                 'aliases': ['burndown', 'rm'], 'abbreviation_minimum': 3, 'fzf': True}
     assert all(ro for _, ro in calls)                       # reads: hooks off
     n = len(calls)
     client.get('/api/commands')

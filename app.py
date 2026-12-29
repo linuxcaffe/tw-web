@@ -8,6 +8,7 @@ from flask import Flask, jsonify, request, send_from_directory, Response
 from flask_cors import CORS
 from flask_sock import Sock
 from simple_websocket import ConnectionClosed
+import codecs
 import signal
 import socket
 import subprocess
@@ -783,12 +784,18 @@ def _pty_argv(payload, shell_bin):
     kind 'task' (the default) runs `task <cmd>`; 'shell' runs cmd with `$SHELL -c` (a spooled
     command is a shell command line, CONVENTIONS §3); an empty cmd opens a shell. 'tw' runs
     `tw -I|-u|-r APP` (Menu → Apps) and nothing else of tw's, with no shell: the names come from
-    a registry on the network.
+    a registry on the network. 'fzf' runs the picker, tw-fzf, in the nav bar's context.
     Raises ValueError for an unknown kind, a task command that doesn't split, or another tw command."""
     kind = payload.get('kind') or 'task'
     cmd  = (payload.get('cmd') or '').strip()
-    if kind not in ('task', 'shell', 'tw'):
+    if kind not in ('task', 'shell', 'tw', 'fzf'):
         raise ValueError(f'unknown kind {kind!r}')
+    if kind == 'fzf':
+        picker = _picker()
+        if not picker:
+            raise ValueError('tw-fzf or fzf is not installed')
+        # Split at spaces, as tw-fzf does itself: in a search, a ' asks for an exact match and isn't a quote
+        return [picker, f"--context={payload.get('context') or 'none'}"] + cmd.split(), False
     if kind == 'tw':
         words = cmd.split()
         if len(words) != 2 or words[0] not in ('-I', '-u', '-r') or not _APP_NAME.fullmatch(words[1]):
@@ -802,6 +809,16 @@ def _pty_argv(payload, shell_bin):
     if kind == 'shell':
         return [shell_bin, '-c', cmd], False
     return ['task'] + shlex.split(cmd), False
+
+
+def _pty_size(fd, size):
+    """Tell the terminal its size, {rows, cols}, which reaches the program as SIGWINCH."""
+    import fcntl, termios, struct
+    try:
+        rows, cols = (max(low, min(500, int(size[k]))) for k, low in (('rows', 3), ('cols', 20)))
+    except (KeyError, TypeError, ValueError, OverflowError):
+        rows, cols = 24, 80
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
 
 
 @sock.route('/ws/pty')
@@ -824,9 +841,11 @@ def _pty_session(ws):
     Client sends first message: JSON {"kind": "task"|"shell", "cmd": "start 111", "cwd", "init"}
     (see _pty_argv)
     Then relays stdin as raw text; receives stdout/stderr as raw text.
+    The picker (kind 'fzf') draws the whole screen: its first message has the terminal's rows and cols,
+    a binary frame of JSON says when they change, and it ends when the browser leaves.
     Server closes the socket when the process exits.
     """
-    import pty, select, fcntl, termios, struct, signal as _signal
+    import pty, select, fcntl, termios
 
     first = ws.receive(timeout=10)
     if not first:
@@ -848,6 +867,7 @@ def _pty_session(ws):
         return
 
     is_tw = payload.get('kind') == 'tw'
+    is_picker = payload.get('kind') == 'fzf'
     if is_tw and not _wait_for_sync(ws.send):
         return
 
@@ -859,9 +879,7 @@ def _pty_session(ws):
 
     master_fd, slave_fd = pty.openpty()
 
-    # Set sane terminal size (80×24)
-    winsize = struct.pack('HHHH', 24, 80, 0, 0)
-    fcntl.ioctl(slave_fd, termios.TIOCSWINSZ, winsize)
+    _pty_size(slave_fd, payload)        # 24 × 80 unless it says
 
     env = _pty_env()
 
@@ -892,6 +910,7 @@ def _pty_session(ws):
 
 
     os.close(slave_fd)
+    decoder = codecs.getincrementaldecoder('utf-8')('replace')     # a character can span two reads
 
     try:
         while True:
@@ -903,13 +922,18 @@ def _pty_session(ws):
                     break
                 if not data:
                     break
-                ws.send(data.decode('utf-8', errors='replace'))
+                ws.send(decoder.decode(data))
 
             # Forward input from browser to PTY
             try:
                 inp = ws.receive(timeout=0)
-                if inp:
+                if isinstance(inp, bytes):
+                    _pty_size(master_fd, json.loads(inp))
+                elif inp:
                     os.write(master_fd, inp.encode('utf-8'))
+            except ConnectionClosed:
+                if is_picker:
+                    break               # nobody left to choose: closing the terminal ends it
             except Exception:
                 pass
 
@@ -922,7 +946,7 @@ def _pty_session(ws):
                             break
                         data = os.read(master_fd, 4096)
                         if data:
-                            ws.send(data.decode('utf-8', errors='replace'))
+                            ws.send(decoder.decode(data))
                 except OSError:
                     pass
                 break
@@ -1818,7 +1842,8 @@ _commands_cache_ts: float = 0.0
 
 @app.route('/api/commands')
 def get_commands():
-    """task _commands (reports included, custom ones too), _aliases, and abbreviation.minimum."""
+    """task _commands (reports included, custom ones too), _aliases, and abbreviation.minimum;
+    and whether `fzf` opens the picker here."""
     global _commands_cache, _commands_cache_ts
     if time.time() - _commands_cache_ts < 30:
         return jsonify(_commands_cache)
@@ -1830,7 +1855,8 @@ def get_commands():
         return jsonify({'success': False, 'error': 'task _commands failed'}), 500
     minimum = words('_get', 'rc.abbreviation.minimum') or ['2']
     _commands_cache = {'success': True, 'commands': commands, 'aliases': aliases or [],
-                       'abbreviation_minimum': int(minimum[0]) if minimum[0].isdigit() else 2}
+                       'abbreviation_minimum': int(minimum[0]) if minimum[0].isdigit() else 2,
+                       'fzf': bool(_picker())}
     _commands_cache_ts = time.time()
     return jsonify(_commands_cache)
 
@@ -1851,6 +1877,14 @@ def _tw():
         return found
     candidate = Path.home() / '.task' / 'scripts' / 'tw'
     return str(candidate) if os.access(candidate, os.X_OK) else None
+
+
+def _picker():
+    """tw-fzf's path, found as tw is, or None: it needs fzf too."""
+    if not shutil.which('fzf'):
+        return None
+    candidate = Path.home() / '.task' / 'scripts' / 'tw-fzf'
+    return shutil.which('tw-fzf') or (str(candidate) if os.access(candidate, os.X_OK) else None)
 
 
 def _apps_forget():
