@@ -1,6 +1,6 @@
 {
   "name": "tw-web",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "A web and phone app for Taskwarrior 2.6.2",
   "main": "main.js",
   "scripts": {
