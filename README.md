@@ -136,9 +136,8 @@ tw-web needs none of these, and each adds something. Install them with `tw -I`, 
 
 - **There is no login, and there is a real terminal in it.** So tw-web answers only your own computer, and your own devices
   over Tailscale. Don't open it to other networks.
-- **It doesn't need a good connection, or any.** The server is on your own device and the pages load nothing from outside.
-  Only syncing and the check for updates use the network, and they catch up when there is one. tw-web was built on a slow
-  line that often drops.
+- **No reception? No problem!** Everything works locally, on the phone too, and the pages load nothing from outside. Sync
+  when you have a signal. tw-web was developed and tested on limited mobile data, often in places with no reception at all.
 - **Your tasks stay Taskwarrior's.** tw-web has no data of its own but its settings.
 - **It has its own context.** Choosing one in tw-web doesn't change `task context` in a terminal, or the other way round.
 - **Is it tested?** After every push: more than 900 tests of the server, and more than 100 checks that use the pages in a
