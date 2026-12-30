@@ -506,8 +506,14 @@ h2 {
     overflow: hidden;
 }
 html:not(.tw-keys) .task-card:hover, .task-card.tw-cursor { box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
-/* The task the keys act on (TW.cursor). An outline: a started task keeps its yellow, the stripes their sides */
-.task-card.tw-cursor { outline: 2px solid var(--accent); outline-offset: -1px; }
+/* The task the keys act on (TW.cursor). A thin frame, its sides 4px out from the card, so the stripes that say
+   due, scheduled and annotated stay clear; a started task keeps its yellow. */
+.task-card.tw-cursor { position: relative; overflow: visible; }
+.task-card.tw-cursor::after {
+    content: ''; position: absolute; inset: -2px -8px; pointer-events: none;   /* from inside the 1px and 3px borders */
+    border: 1px solid var(--accent); border-radius: 6px; opacity: 0.6;
+}
+.task-card.tw-cursor.task-started::after { inset: -3px -8px; }
 #tasks-container .task-card { scroll-margin: calc(var(--tw-nav-h, 50px) + 8px) 0 8px; }
 /* Started: top and bottom only. The sides belong to the due, scheduled and annotated stripes */
 .task-card.task-started { background-color: #fffde7; border-top: 2px solid #f9a825; border-bottom: 2px solid #f9a825; }
