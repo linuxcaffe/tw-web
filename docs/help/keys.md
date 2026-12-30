@@ -39,6 +39,7 @@ Moving the mouse over a task outlines that one instead.
 |---|---|
 | `↑` `↓` | The task above or below |
 | `Enter` | Open or close it (card or line) |
+| `i` | Its `task info`, in the [console](tw-web/console.md) |
 | `S` | Start it, or stop it |
 | `e` | Edit it |
 | `d` | Done |
@@ -69,7 +70,7 @@ On the Calendar, `u` takes the outline to the grid, where the same keys work: se
 | `←` `→` | Previous / next day, week or month |
 | `u` | Go between the Unscheduled column and the grid (on a narrow window there's only the grid) |
 | `↑` `↓` on the grid | The task before or after, in time order |
-| `Enter` on the grid | Open the task's details, and close them again; `S` `e` `d` `x` work there too |
+| `Enter` on the grid | Open the task's details, and close them again; `i` `S` `e` `d` `x` work there too |
 | `Space` | Repeat the view button last clicked (after Week or Day: next zoom step), until you click elsewhere |
 
 More on the Calendar's zoom steps and phone gestures: [Calendar](tw-web/calendar.md).

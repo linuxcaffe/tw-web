@@ -496,7 +496,10 @@
     position: relative;
 }
 #tw-cmd-output.active { display: block; }
-#tw-cmd-output.pty-mode { padding: 0; max-height: none; overflow: visible; }
+#tw-cmd-output.pty-mode {
+    padding: 0; max-height: none; overflow: visible;
+    position: sticky; top: var(--tw-nav-h, 50px); z-index: 9998;    /* in sight however far the page has scrolled */
+}
 #tw-pty-resize-handle {
     height: 12px; cursor: ns-resize; background: rgba(255,255,255,0.06);
     display: flex; align-items: center; justify-content: center;

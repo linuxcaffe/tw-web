@@ -1,7 +1,7 @@
 /**
  * TW.cursor: the task the keys act on. One task card is lit (.tw-cursor) from the start, the top one, on the
  * List, the Agenda, the Calendar's Unscheduled list and in Kanban's focused lane. ↑ ↓ move it, Enter opens and
- * closes it, S e d x press its own buttons; the mouse, moving over a card, moves the same cursor, so what's lit
+ * closes it, S e d x press its own buttons, i shows its info in the console; the mouse, moving over a card, moves the same cursor, so what's lit
  * is always what the keys act on.
  *
  * The pages know nothing of it: they draw their cards, and it finds its task again in the new ones, open or
@@ -144,7 +144,7 @@ TW.cursor = (() => {
         if (e.metaKey || e.ctrlKey || e.altKey) return;
         const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
         const over = grid && e.key === 'u';
-        if (!by && !over && e.key !== 'Enter' && !Object.hasOwn(ACTIONS, e.key)) return;
+        if (!by && !over && e.key !== 'Enter' && e.key !== 'i' && !Object.hasOwn(ACTIONS, e.key)) return;
         if (e.shiftKey && by) return;
         if (e.target.isContentEditable || e.target.closest?.('input, textarea, select, .modal, [role="dialog"], #tw-side-menu')) return;
         if (window.twNav?.keysTaken()) return;
@@ -165,6 +165,7 @@ TW.cursor = (() => {
         if (by) { move(by); return; }
         if (e.repeat) return;
         if (!inSight(el)) { show(el); return; }     // never act on a task out of sight
+        if (e.key === 'i') { window.twNav.openPty(`${el.dataset.taskId} info`, { autoClose: false }); return; }
         if (e.key === 'Enter' && !onGrid()) { el.click(); show(el); return; }
         if (e.key !== 'Enter') acted = Date.now();
         if (onGrid()) { grid.act(e.key, el); return; }
