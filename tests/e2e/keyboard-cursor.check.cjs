@@ -82,6 +82,15 @@ check(async pg => {
     await sleep(800);
     expect(exportOne('description:"' + far + '"').status === 'pending' && await seen(), 'd acted on a task out of sight');
 
+    // S on a task far down: the sort takes it up the page, and the view goes with it
+    await press('ArrowDown', 25);
+    const low = await at(pg);
+    await press('S');
+    await sleep(1500);
+    expect(await at(pg) === low && await seen(), 'after S the task is out of sight: ' + await at(pg));
+    await press('S');
+    await sleep(1500);
+
     // The mouse moves the same cursor: one task lit, never two
     await pg.evaluate(() => scrollTo(0, 0));
     await sleep(200);

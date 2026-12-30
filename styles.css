@@ -514,6 +514,7 @@ html:not(.tw-keys) .task-card:hover, .task-card.tw-cursor { box-shadow: 0 3px 8p
     border: 1px solid var(--accent); border-radius: 6px; opacity: 0.6;
 }
 .task-card.tw-cursor.task-started::after { inset: -3px -8px; }
+.task-card { scroll-margin: 6px; }
 #tasks-container .task-card { scroll-margin: calc(var(--tw-nav-h, 50px) + 8px) 0 8px; }
 /* Started: top and bottom only. The sides belong to the due, scheduled and annotated stripes */
 .task-card.task-started { background-color: #fffde7; border-top: 2px solid #f9a825; border-bottom: 2px solid #f9a825; }

@@ -78,6 +78,7 @@ Drag over the all-day strip for a date with no time.
 
 On a wide window, the column at the right lists your pending tasks, waiting ones included, that have neither a scheduled nor a due date.
 Drag one onto the grid to schedule it.
+With the keyboard, `↑` and `↓` move through the column and `e` edits the outlined task, which is how to give it a date: see [Keyboard shortcuts](../keys.md#tasks).
 
 A task with only a wait or until date is in both places: on the grid at that date, and in the column, since it isn't really planned yet.
 Dragging it from the column gives it a scheduled time, and from then on that's where it shows.

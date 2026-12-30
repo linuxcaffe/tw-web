@@ -1,6 +1,6 @@
 /**
  * TW.cursor: the task the keys act on. One task card is lit (.tw-cursor) from the start, the top one, on the
- * List, the Agenda and in Kanban's focused lane. ↑ ↓ move it, Enter opens and closes it, S e d x press its own
+ * List, the Agenda, the Calendar's Unscheduled list and in Kanban's focused lane. ↑ ↓ move it, Enter opens and closes it, S e d x press its own
  * buttons; the mouse, moving over a card, moves the same cursor, so what's lit is always what the keys act on.
  *
  * The pages know nothing of it: they draw their cards, and it finds its task again in the new ones, open or
@@ -15,8 +15,10 @@ TW.cursor = (() => {
     const memory = new Map();       // Kanban's lane ('' elsewhere) → {el, uuid, order, i}
     let root = null;                // the element the page draws its cards in
     let kanban = false;
+    let boxed  = false;             // the cards scroll in a box of their own, not with the page (Kanban, the Calendar)
     let filters = '';
     let last = null;                // where the mouse was
+    let acted = 0;                  // when a key last acted on the task: the page then draws again, and the view follows it
     let pointer = false, heldByMouse = false;   // the last input; what gave the focused button its focus
     // A touch screen with no pointer: nothing is lit until a key says there's a keyboard
     let shown = matchMedia('(any-hover: hover)').matches;
@@ -27,7 +29,9 @@ TW.cursor = (() => {
 
     const lane  = () => kanban ? root.querySelector('.kb-col--focused') : root;
     const keyOf = el => (kanban && el?.closest('.kb-col')?.dataset.col) || '';
-    const cards = () => [...(lane()?.querySelectorAll('.task-card') || [])];
+    // None in a hidden list: the Calendar's column, on a narrow window
+    const cards = () => root.getClientRects().length ? [...(lane()?.querySelectorAll('.task-card') || [])] : [];
+    const boxOf = el => kanban ? el.closest('.kb-col-body') : root;
 
     function remember(el, list) {
         memory.set(keyOf(el), { el, uuid: el.dataset.taskId, i: list.indexOf(el), order: list.map(c => c.dataset.taskId) });
@@ -62,16 +66,24 @@ TW.cursor = (() => {
         return el;
     }
 
+    // The page drew its cards again
+    function redrawn() {
+        const el = settle();
+        if (!el || !acted) return;
+        if (Date.now() - acted < 15000 && !inSight(el)) show(el);       // as long as a write may take
+        acted = 0;
+    }
+
     function inSight(el, whole = false) {
         const r   = el.getBoundingClientRect();
-        const box = kanban ? el.closest('.kb-col-body').getBoundingClientRect() : { top: 0, bottom: innerHeight };
+        const box = boxed ? boxOf(el).getBoundingClientRect() : { top: 0, bottom: innerHeight };
         const top = Math.max(box.top, document.getElementById('tw-nav-bar')?.getBoundingClientRect().bottom || 0);
         const end = Math.min(box.bottom, innerHeight);
         return whole ? r.top >= top - 1 && r.bottom <= end + 1 : r.bottom > top && r.top < end;
     }
 
     function show(el) {
-        if (el === cards()[0] && !kanban) scrollTo(0, 0);       // the heading too
+        if (el === cards()[0]) (boxed ? boxOf(el) : window).scrollTo(0, 0);     // the heading too
         el.scrollIntoView({ block: 'nearest' });                // clear of the nav bar: scroll-margin, styles.css
     }
 
@@ -105,10 +117,12 @@ TW.cursor = (() => {
         held?.blur?.();
         keysDrive(true);
         if (!shown) { shown = true; settle(); show(el); return; }
+        acted = 0;
         if (by) { move(by); return; }
         if (e.repeat) return;
         if (!inSight(el)) { show(el); return; }     // never act on a task out of sight
         if (e.key === 'Enter') { el.click(); show(el); return; }
+        acted = Date.now();
         // the card's own button: start or stop, whichever it offers
         [...el.querySelectorAll(ACTIONS[e.key])].find(b => b.style.display !== 'none')?.click();
     }
@@ -119,26 +133,30 @@ TW.cursor = (() => {
         // A page scrolled by the keys also sends mousemove, under a mouse at rest
         if (e.buttons || (keysDriving() && !moved)) return;
         keysDrive(false);
+        acted = 0;
         const el = e.target.closest?.('.task-card');
         // Kanban: in the focused lane only (a click focuses another)
         if (el && !el.classList.contains('tw-cursor') && lane()?.contains(el)) { remember(el, cards()); settle(); }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        root   = document.getElementById('kb-board') || document.getElementById('tasks-container');
-        kanban = root?.id === 'kb-board';
-        if (!root) return;              // the Calendar
+        root   = document.getElementById('kb-board') || document.getElementById('tasks-container') ||
+                 document.getElementById('unplanned-tasks');
+        if (!root) return;
+        kanban = root.id === 'kb-board';
+        boxed  = kanban || root.id === 'unplanned-tasks';
         keysDrive(true);                // until the mouse moves: where it happens to rest is no choice
         const state = () => JSON.stringify(window.twNav?.getState() || {});
         filters = state();
         document.addEventListener('tw-filter-change', () => {
             if (filters !== state()) { filters = state(); memory.clear(); }     // before the page draws again
         }, { capture: true });
-        new MutationObserver(settle).observe(root, { childList: true, subtree: true });
+        new MutationObserver(redrawn).observe(root, { childList: true, subtree: true });
         document.addEventListener('pointerdown', () => { pointer = true; }, { capture: true });
         document.addEventListener('keydown', () => { pointer = false; }, { capture: true });
         document.addEventListener('focusin', () => { heldByMouse = pointer; });
         document.addEventListener('keydown', onKey);
+        window.addEventListener('resize', settle);      // the Calendar's column comes and goes
         document.addEventListener('mousemove', onMouse);
         document.addEventListener('click', e => {       // a tap, or a card in another lane
             const el = e.isTrusted && e.target.closest('.task-card');

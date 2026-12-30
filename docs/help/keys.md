@@ -31,7 +31,7 @@ category: "Keys"
 
 ## Tasks
 
-On the List, the Agenda and in Kanban's focused column, one task is outlined: the top one to begin with.
+On the List, the Agenda, the Calendar's Unscheduled column and in Kanban's focused column, one task is outlined: the top one to begin with.
 These keys act on it, in card and line view alike.
 Moving the mouse over a task outlines that one instead.
 
