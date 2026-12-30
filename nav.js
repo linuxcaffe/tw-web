@@ -230,6 +230,8 @@
             out.classList.remove('pty-mode');
             _hideCmdOutput();
             if (picker) ws?.close();
+            // A command goes on, but nobody is left to press q in a pager
+            else if (ws?.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode('{"left": true}'));
             if (_ptyTerm) { _ptyTerm.dispose(); _ptyTerm = null; }
         });
 
@@ -299,20 +301,23 @@
         }
 
         ws.onopen = async () => {
-            if (picker) await fitted;
+            await fitted;
             ws.send(JSON.stringify({
                 kind,
                 cmd,
                 cwd:  _ptyCfg.pty_cwd  || '',
                 init: _ptyCfg.pty_init || '',
-                ...(picker ? { context, rows: term.rows, cols: term.cols } : {}),
+                rows: term.rows, cols: term.cols,
+                ...(picker ? { context } : {}),
             }));
             // A binary frame is the new size; what's typed goes as text
-            if (picker) term.onResize(({ rows, cols }) => {
+            term.onResize(({ rows, cols }) => {
                 if (ws.readyState === WebSocket.OPEN) ws.send(new TextEncoder().encode(JSON.stringify({ rows, cols })));
             });
         };
         ws.onmessage = e => {
+            // [read]: shown in a pager, and left with q, so there's nothing to wait for
+            if (e.data === '\r\n[read]\r\n') { autoClose = true; return; }
             if (e.data === '\r\n[done]\r\n') {
                 term.write('', () => {                      // once the output before it is drawn
                     // The picker left with Esc ran nothing, so there's nothing to read: close at once

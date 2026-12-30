@@ -225,3 +225,18 @@ def test_nothing_follows_the_close_frame(app_module):
         server.server_close()
     assert b'hello' in got and b'[done]' in got
     assert got.endswith(b'\x88\x02\x03\xe8'), got[-80:]     # close, 1000: the last thing sent
+
+
+# ── info in a pager (Taskwarrior 2.7): one q, and no second key ───────────────
+
+@pytest.mark.parametrize('version, pager, paged', [
+    ('2.7.0-dev', 'less -FRX', True), ('2.7.0', '/usr/bin/less', True),
+    ('2.6.5', 'less -FRX', False), ('2.7.0', '', False), ('2.7.0', 'more', False), ('2.7.0', 'less; rm x', False),
+])
+def test_less_waits_and_says_when_it_was_read(app_module, monkeypatch, tmp_path, version, pager, paged):
+    def fake(args, **k):
+        out = version if args[1] == '_version' else pager if args[2] == 'rc.pager.info' else ''
+        return {'success': True, 'stdout': out + '\n', 'stderr': ''}
+    monkeypatch.setattr(app_module, 'run_task_command', fake)
+    want = [f'rc.pager.info=: > {tmp_path}/open; {pager} -+F && : > {tmp_path}/read'] if paged else []
+    assert app_module._waiting_pager(tmp_path) == want

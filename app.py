@@ -832,6 +832,25 @@ def _pty_argv(payload, shell_bin):
     return ['task'] + shlex.split(cmd), False
 
 
+def _waiting_pager(marks):
+    """rc. overrides for a console `task`, so that info (or a report) in less needs one q and no second
+    key: where the taskrc's pager.info or pager.report is less, it waits even for a short text (-+F). It
+    leaves the file `open` in the folder `marks` when it starts, and `read` once it has been read.
+    Another pager, or none, or Taskwarrior before 2.7: no override, and the console waits for a key."""
+    v = run_task_command(['task', '_version'], readonly=True)
+    v = re.match(r'(\d+)\.(\d+)', v['stdout'].strip()) if v['success'] else None
+    if not v or not (2, 7) <= tuple(map(int, v.groups())) < (3, 0):
+        return []
+    opened, read = (shlex.quote(str(Path(marks) / name)) for name in ('open', 'read'))
+    out = []
+    for key in ('rc.pager.info', 'rc.pager.report'):
+        r = run_task_command(['task', '_get', key], readonly=True)
+        pager = r['stdout'].strip() if r['success'] else ''
+        if re.fullmatch(r'(\S*/)?less(\s+[\w+=-]+)*', pager):
+            out.append(f'{key}=: > {opened}; {pager} -+F && : > {read}')
+    return out
+
+
 def _pty_size(fd, size):
     """Tell the terminal its size, {rows, cols}, which reaches the program as SIGWINCH."""
     import fcntl, termios, struct
@@ -862,9 +881,10 @@ def _pty_session(ws):
     Client sends first message: JSON {"kind": "task"|"shell", "cmd": "start 111", "cwd", "init"}
     (see _pty_argv)
     Then relays stdin as raw text; receives stdout/stderr as raw text.
-    The picker (kind 'fzf') draws the whole screen: its first message has the terminal's rows and cols,
-    a binary frame of JSON says when they change, and it ends when the browser leaves.
-    Server closes the socket when the process exits.
+    The first message has the terminal's rows and cols (a pager and the picker draw by them), and a
+    binary frame of JSON says when they change. The picker (kind 'fzf') ends when the browser leaves,
+    and so does a pager.
+    Server closes the socket when the process exits, after [done], or [read] when a pager was left.
     """
     import pty, select, fcntl, termios
 
@@ -892,6 +912,11 @@ def _pty_session(ws):
     if is_tw and not _wait_for_sync(ws.send):
         return
 
+    marks = None
+    if cmd_argv[0] == 'task':
+        marks = Path(tempfile.mkdtemp(prefix='tw-web-console-'))
+        cmd_argv[1:1] = _waiting_pager(marks)
+
     # Resolve cwd — fall back to home dir if path doesn't exist
     cwd = None
     if cwd_str:
@@ -917,6 +942,8 @@ def _pty_session(ws):
         )
     except Exception as e:
         os.close(master_fd); os.close(slave_fd)
+        if marks:
+            shutil.rmtree(marks, ignore_errors=True)
         ws.send(f'\r\n[pty] Failed to start: {e}\r\n')
         return
 
@@ -933,8 +960,12 @@ def _pty_session(ws):
     os.close(slave_fd)
     decoder = codecs.getincrementaldecoder('utf-8')('replace')     # a character can span two reads
 
+    read = left = False
     try:
         while True:
+            # Nobody left to choose or to read: closing the terminal ends it. Any other command goes on
+            if left and (is_picker or (marks and (marks / 'open').exists())):
+                break
             r, _, _ = select.select([master_fd], [], [], 0.05)
             if r:
                 try:
@@ -949,12 +980,14 @@ def _pty_session(ws):
             try:
                 inp = ws.receive(timeout=0)
                 if isinstance(inp, bytes):
-                    _pty_size(master_fd, json.loads(inp))
+                    said = json.loads(inp)
+                    left = left or bool(said.get('left'))       # closed with ×
+                    if 'rows' in said:
+                        _pty_size(master_fd, said)
                 elif inp:
                     os.write(master_fd, inp.encode('utf-8'))
             except ConnectionClosed:
-                if is_picker:
-                    break               # nobody left to choose: closing the terminal ends it
+                left = True
             except Exception:
                 pass
 
@@ -977,10 +1010,15 @@ def _pty_session(ws):
         except OSError:
             pass
         proc.wait()
+        if marks:
+            read = (marks / 'read').exists()
+            shutil.rmtree(marks, ignore_errors=True)
         if is_tw:
             _apps_forget()      # what's installed changed
 
-    if not shell_mode:
+    if read:
+        ws.send('\r\n[read]\r\n')
+    elif not shell_mode:
         ws.send('\r\n[done]\r\n')
 
 @app.route('/')

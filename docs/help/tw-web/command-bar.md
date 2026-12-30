@@ -84,7 +84,9 @@ Task replaces an alias wherever it stands on the line, so with that one, `add go
 Choose names you wouldn't use in a task, or put `--` before the text: `add +errand -- go to the shop`.
 The Add dialog isn't affected.
 
-A line starting with a task ID (`253 done`) is a command too.
+A line starting with a task ID (`253 done`) is a command too. An ID alone shows the task's information.
+With Taskwarrior 2.7 and `pager.info=less -FRX` in your taskrc, it starts at the top: the arrow keys and `Space`
+move through it, and `q` closes the console.
 
 ## Confirmations
 
