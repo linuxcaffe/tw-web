@@ -81,7 +81,7 @@ Either way, choose **Add to Home Screen** in the phone's browser and it opens li
 | [Kanban](docs/help/tw-web/kanban.md) | `K` | a board to drag cards across. Into **started** starts a task, into **done** completes it |
 | [Agenda](docs/help/tw-web/agenda.md) | `A` | what's scheduled and due, day by day |
 | [Calendar](docs/help/tw-web/calendar.md) | `C` | drag tasks onto a day or an hour to plan them |
-| [Dashboard](docs/help/tw-web/dashboard.md) | | your tasks as numbers and charts: click **Taskwarrior**, beside the logo (**Task** on a phone) |
+| [Dashboard](docs/help/tw-web/dashboard.md) | `!` | your tasks as numbers and charts: click **Taskwarrior**, beside the logo (**Task** on a phone) |
 
 tw-web opens where you left off, or always on the view you choose in **Settings → Appearance → Start page**.
 **Menu → History** lists [every change](docs/help/tw-web/history.md), when, and by whom (with gittw).
