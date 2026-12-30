@@ -89,6 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     _step('setupOffscreenMarkers', () => setupOffscreenMarkers());
     _step('setupMoreLinkTitles',   () => setupMoreLinkTitles());
     _step('setupAllDayFold',       () => setupAllDayFold());
+    _step('gridCursor',            () => TW.cursor.addGrid(gridCursor()));
 
     document.addEventListener('tw-open-add',      () => { if (taskEditor) taskEditor.show(null); });
     document.addEventListener('tw-filter-change', () => loadTasks());
@@ -164,6 +165,7 @@ function initializeCalendar() {
         eventDidMount: (info) => {           // a layer item (holiday) says what it is on hover
             const p = info.event.extendedProps;
             if (p?.layer) info.el.title = info.event.title + (p.detail ? ` (${p.detail})` : '');
+            else if (p?.raw?.uuid && !info.isMirror) info.el.dataset.taskId = p.raw.uuid;   // TW.cursor finds it by this
         },
         eventDragStart:   () => { _fcDragging = true; },    // a drag is never a swipe (setupTouch)
         eventDragStop:    () => { _fcDragging = false; },
@@ -394,6 +396,57 @@ function setupEventListeners() {
         else if (e.key === 'ArrowLeft')  { e.preventDefault(); calendar.prev();  updateCalendarTitle(); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); calendar.next();  updateCalendarTitle(); }
     });
+}
+
+// ── The task cursor on the grid (TW.cursor.addGrid) ────────────────────────────
+// Its tasks are those drawn, in time order, on screen or scrolled away: not the holidays and other layers,
+// nor what a folded all-day row or Month's "+N more" hides.
+function gridCursor() {
+    const el      = document.getElementById('calendar');
+    const eventOf = uuid => calendar.getEvents().find(e => e.extendedProps?.raw?.uuid === uuid);
+    return {
+        el,
+        key: () => `${calendar.view.type} ${+calendar.view.currentStart}`,
+        tasks() {
+            const at = new Map();
+            for (const e of calendar.getEvents()) {
+                const uuid = e.extendedProps?.raw?.uuid;
+                if (uuid) at.set(uuid, +e.start);
+            }
+            const blocks = new Map();       // one a task, though one past midnight is drawn twice
+            for (const b of el.querySelectorAll('[data-task-id]')) {
+                const uuid = b.dataset.taskId;
+                if (at.has(uuid) && !blocks.has(uuid) && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')
+                    blocks.set(uuid, b);
+            }
+            return [...blocks.values()].sort((a, b) => at.get(a.dataset.taskId) - at.get(b.dataset.taskId));
+        },
+        // What's on now or next; the first, in another week or when it's all behind us
+        first(list) {
+            const now = new Date(), v = calendar.view;
+            if (now < v.currentStart || now >= v.currentEnd) return list[0];
+            return list.find(b => { const e = eventOf(b.dataset.taskId); return (e.end || new Date(+e.start + (e.allDay ? 864e5 : 0))) > now; }) || list[0];
+        },
+        // Where a block can be seen: its scroller, if it scrolls, cut to the window and the sticky bars
+        band(block) {
+            const sc = block.closest('.fc-scroller');
+            const scroller = sc && sc.scrollHeight > sc.clientHeight + 1 ? sc : null;
+            const r = scroller?.getBoundingClientRect() || { top: 0, bottom: innerHeight };
+            const bars = ['#calendar .fc-col-header', '#tw-nav-bar'].map(s => document.querySelector(s)?.getBoundingClientRect().bottom || 0);
+            return { scroller, top: Math.max(r.top, ...bars), bottom: Math.min(r.bottom, innerHeight) };
+        },
+        act(key, block) {
+            const ev = eventOf(block.dataset.taskId);
+            if (!ev) return;
+            if (key === 'Enter') { showEventModal(ev); return; }
+            const task = ev.extendedProps.raw, does = taskCardManager.actionHandler;
+            if (key === 'e') { taskEditor.showForTask(task); return; }
+            if (task.status === 'completed' || task.status === 'deleted') return;   // as on its card: edit only
+            if (key === 'S')      does.performTaskAction(task.uuid, task.start ? 'stop' : 'start');
+            else if (key === 'd') does.performTaskAction(task.uuid, 'done');
+            else if (key === 'x') does.confirmDelete(task.uuid);
+        },
+    };
 }
 
 // ── Touch: hold to grab, swipe sideways for next/prev ─────────────────────────
@@ -964,7 +1017,7 @@ function showEventModal(fcEvent) {
         ? `<table class="task-detail-table">${rows.join('')}</table>`
         : '<em>No details available.</em>';
 
-    const close = () => modal.classList.remove('show');
+    const close = () => { modal.classList.remove('show'); document.activeElement?.blur?.(); };   // the keys are the page's again
     const isActive    = !!task.start;
     const isEditable  = fcEvent.editable !== false;
 
@@ -1012,6 +1065,15 @@ function showEventModal(fcEvent) {
     document.getElementById('modal-close-btn').onclick = close;
     modal.onclick = (e) => { if (e.target === modal) close(); };
     modal.classList.add('show');
+    // The keys are the dialog's: Enter closes it again, S e d x press its buttons
+    document.getElementById('modal-close-btn').focus();
+    modal.onkeydown = (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.repeat) { if (e.key === 'Enter') e.preventDefault(); return; }
+        const names = { S: ['start', 'stop'], e: ['edit'], d: ['done'], x: ['delete'] }[e.key];
+        const btn   = names?.map(n => document.getElementById(`modal-${n}-btn`)).find(b => b.style.display !== 'none');
+        if (btn) { e.preventDefault(); btn.click(); }
+    };
 }
 
 // ── Action handler ────────────────────────────────────────────────────────────

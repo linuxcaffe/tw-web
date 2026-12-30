@@ -78,6 +78,7 @@ task-card.js:class TaskCardManager
 task-card.js:appendWithDeps
 task-card.js:_e
 task-cursor.js:TW.cursor =
+calendar-planner.js:function gridCursor
 nav.js:function keysTaken
 nav.js:function _menuStops
 task-editor.js:class TaskEditor

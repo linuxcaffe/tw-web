@@ -47,6 +47,8 @@ Moving the mouse over a task outlines that one instead.
 
 If you've scrolled the outlined task out of sight, the first key only brings it back.
 
+On the Calendar, `u` takes the outline to the grid, where the same keys work: see [Calendar](#calendar).
+
 ## Add and filter
 
 | Key | Does |
@@ -65,6 +67,9 @@ If you've scrolled the outlined task out of sight, the first key only brings it 
 | `M` | Month view |
 | `T` | Jump to today |
 | `←` `→` | Previous / next day, week or month |
+| `u` | Go between the Unscheduled column and the grid (on a narrow window there's only the grid) |
+| `↑` `↓` on the grid | The task before or after, in time order |
+| `Enter` on the grid | Open the task's details, and close them again; `S` `e` `d` `x` work there too |
 | `Space` | Repeat the view button last clicked (after Week or Day: next zoom step), until you click elsewhere |
 
 More on the Calendar's zoom steps and phone gestures: [Calendar](tw-web/calendar.md).

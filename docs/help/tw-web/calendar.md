@@ -70,6 +70,10 @@ Your hooks run on every change, and if one refuses, the block goes back where it
 
 Click a task to see its details, with buttons to **start** or **stop** it, **edit** it, **unschedule** it (📅, on a scheduled block: clears the scheduled date, so it goes back to the Unscheduled column), mark it **done**, or **delete** it.
 
+With the keyboard, `u` goes from the Unscheduled column to the grid and back.
+On the grid `↑` and `↓` go through the tasks in time order, `Enter` opens the details, and `S` `e` `d` `x` start, edit, finish and delete, as in every view.
+Holidays, tasks behind Month's "+N more" and those in a folded all-day strip are passed over.
+
 Click an empty time to add a task scheduled there.
 Better still, drag down over a stretch of time: the Add dialog opens with the start and the duration already filled in.
 Drag over the all-day strip for a date with no time.

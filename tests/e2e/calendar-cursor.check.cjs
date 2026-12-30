@@ -51,13 +51,10 @@ check(async pg => {
     expect(await at(pg) === (await texts())[1], 'hover: ' + await at(pg));
     expect(await edge() === plain, 'hover still colours the card border: ' + await edge());
 
-    // No column, no cursor: nothing unseen for the keys to act on
+    // No column: its cards are out of the keys' reach (the grid has the cursor: calendar-grid-cursor)
     await pg.setViewportSize({ width: 900, height: 700 });
     await sleep(300);
-    const pending = task('status:pending', 'count').trim();
-    await press('d');
-    await sleep(800);
-    expect(task('status:pending', 'count').trim() === pending, 'd acted on a hidden list');
+    expect(await at(pg) === '', 'a hidden card has the cursor: ' + await at(pg));
     await pg.setViewportSize({ width: 1280, height: 700 });
     await sleep(300);
     expect(await at(pg) !== '', 'the column is back, the cursor is not');

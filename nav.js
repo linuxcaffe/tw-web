@@ -3076,7 +3076,7 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
 
     // The keys belong to something over the page (menu, dialog, prompt, console), not to its tasks
     function keysTaken() {
-        return _menuIsOpen() || !!document.querySelector('#tw-prompt-backdrop.open, .modal[style*="block"], ' +
+        return _menuIsOpen() || !!document.querySelector('#tw-prompt-backdrop.open, .modal[style*="block"], .modal.show, ' +
             '.tw-sibling-ask, #tw-cmd-output.pty-mode, #tw-sync-dialog:not([style*="none"])');
     }
 
@@ -3098,10 +3098,10 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
                     return;
                 }
                 // A dialog closes itself, and the keys are then the tasks' again, not the menu button's
-                if (document.querySelector('.modal[style*="block"]')) {
+                if (document.querySelector('.modal[style*="block"], .modal.show')) {
                     if (e.target !== document.body) e.target.blur?.();
                     const detail = document.getElementById('task-detail-modal');    // the Calendar's
-                    if (detail?.style.display === 'block') document.getElementById('modal-close-btn')?.click();
+                    if (detail?.classList.contains('show')) document.getElementById('modal-close-btn')?.click();
                     return;
                 }
                 // On Help (nothing focused, no dialog or console open): back to the view
