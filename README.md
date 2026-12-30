@@ -20,6 +20,8 @@ More: [Calendar](https://github.com/user-attachments/assets/fbef8a5c-875c-4ee0-a
 
 - **Five views** of the same tasks: List, Kanban, Agenda, Calendar and Dashboard. Click, drag, or press a key.
 - **The big picture:** what needs you most, what's coming, what got done. Now, or on any past day.
+- **Hands on the keyboard:** one task is always outlined. The arrows move, and single keys start, edit, finish or delete
+  it, in every task view ([all the keys](docs/help/keys.md)).
 - **Real filters:** Taskwarrior's own modifiers and virtual tags, as you type.
 - **Any `task` command,** your own reports and aliases included, typed right in the page.
 - **Your hooks just work.** When one has a question, a real terminal opens in the page so it can ask.

@@ -39,7 +39,7 @@ The heading counts them by kind, "4 Due, 7 Sched", adding Wait and Until when th
 The counter in the nav bar says how many dated tasks are shown out of all your tasks of those statuses, as on the [List](list.md): `11/40`.
 
 Within a day they're in time order, so a task with only a date comes first.
-Cards are the same as on the [List](list.md), with the same buttons and the same card/row switch.
+Cards are the same as on the [List](list.md), with the same buttons, the same card/row switch and the same [keys](../keys.md#tasks).
 
 ## The date lines
 

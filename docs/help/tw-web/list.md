@@ -42,6 +42,8 @@ When a text filter is active, it shows beside the heading as a reminder.
 The two buttons at the right of the heading switch between **cards** (⊞), with room for project, dates, tags and annotations, and **rows** (≡), one line per task.
 The Agenda uses the same choice.
 
+One task is always outlined, the top one to begin with: `↑` and `↓` move the outline, `Enter` unfolds the task, and `S` `e` `d` `x` start, edit, finish or delete it (see [Keyboard shortcuts](../keys.md#tasks)).
+
 Click a card anywhere outside its buttons to unfold it and see everything: every attribute, annotations in full, and its UDAs.
 Click again to fold it.
 
