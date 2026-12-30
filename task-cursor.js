@@ -28,6 +28,7 @@ TW.cursor = (() => {
     let last = null;                // where the mouse was
     let acted = 0;                  // when a key last acted on the task: the page then draws again, and the view follows it
     let pointer = false, heldByMouse = false;   // the last input; what gave the focused button its focus
+    let keyed = false;              // the last input was a key: not so on a page just opened, nor after a swipe
     // A touch screen with no pointer: nothing is lit until a key says there's a keyboard
     let shown = matchMedia('(any-hover: hover)').matches;
 
@@ -177,6 +178,7 @@ TW.cursor = (() => {
         // A page scrolled by the keys also sends mousemove, under a mouse at rest
         if (e.buttons || (keysDriving() && !moved)) return;
         keysDrive(false);
+        keyed = false;
         acted = 0;
         const el = e.target.closest?.('.task-card, [data-task-id]');
         // Kanban: in the focused lane only (a click focuses another)
@@ -201,7 +203,7 @@ TW.cursor = (() => {
             redrawn();
             if (at === g.key()) return;
             at = g.key();               // another week or view, by the keys: its task may be hours away from what shows
-            if (keysDriving()) requestAnimationFrame(() => requestAnimationFrame(() => {    // after the view's own scroll
+            if (keyed && shown) requestAnimationFrame(() => requestAnimationFrame(() => {    // after the view's own scroll
                 const el = settle();
                 if (el && onGrid() && !inSight(el)) show(el);
             }));
@@ -223,8 +225,8 @@ TW.cursor = (() => {
             if (filters !== state()) { filters = state(); memory.clear(); }     // before the page draws again
         }, { capture: true });
         new MutationObserver(() => { if (!onGrid()) redrawn(); }).observe(root, { childList: true, subtree: true });
-        document.addEventListener('pointerdown', () => { pointer = true; }, { capture: true });
-        document.addEventListener('keydown', () => { pointer = false; }, { capture: true });
+        document.addEventListener('pointerdown', () => { pointer = true; keyed = false; }, { capture: true });
+        document.addEventListener('keydown', () => { pointer = false; keyed = true; }, { capture: true });
         document.addEventListener('focusin', () => { heldByMouse = pointer; });
         document.addEventListener('keydown', onKey);
         window.addEventListener('resize', settle);      // the Calendar's column comes and goes

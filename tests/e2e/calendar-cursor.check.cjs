@@ -42,9 +42,8 @@ check(async pg => {
 
     // One highlight: hovering moves the frame and draws no border of its own
     await pg.evaluate(() => { document.getElementById('unplanned-tasks').scrollTop = 0; });
-    const card = (await pg.$$('#unplanned-tasks .task-card'))[1];
-    const edge = () => card.evaluate(e => getComputedStyle(e).borderTopColor);
-    const plain = await edge(), r = await card.boundingBox();
+    const edge = () => pg.$$eval('#unplanned-tasks .task-card', c => getComputedStyle(c[1]).borderTopColor);
+    const plain = await edge(), r = await (await pg.$$('#unplanned-tasks .task-card'))[1].boundingBox();
     await pg.mouse.move(r.x + 40, r.y - 60);
     await pg.mouse.move(r.x + 40, r.y + 12, { steps: 5 });
     await sleep(400);
