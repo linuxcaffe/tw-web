@@ -211,6 +211,7 @@
     // reason: a hook's reason for the terminal (tw_needs_pty), shown before the command
     async function openPty(cmd, { autoClose = true, kind = 'task', reason = '', context = '' } = {}) {
         const picker = kind === 'fzf';
+        const wide   = picker || !cmd;      // the picker and a terminal have the page's width, a command 80 columns
         const out = document.getElementById('tw-cmd-output');
         if (!out) return;
 
@@ -254,11 +255,21 @@
         container.style.height = initH + 'px';
         const fit = h => {
             const cell = term._core?._renderService?.dimensions?.css?.cell;
-            const cols = picker && cell?.width ? Math.max(20, Math.min(160, Math.floor((container.clientWidth - 28) / cell.width))) : 80;
+            const cols = wide && cell?.width ? Math.max(20, Math.min(picker ? 160 : 500, Math.floor((container.clientWidth - 28) / cell.width))) : 80;
             term.resize(cols, Math.max(3, Math.floor((h - (picker ? 8 : 0)) / (cell?.height || 17))));
         };
         // Defer resize so xterm has a rendered DOM to measure cell dimensions from
         const fitted = new Promise(r => setTimeout(() => { if (_ptyTerm === term) fit(initH); r(); }, 50));
+
+        // A terminal follows the window's width
+        if (!cmd && !picker) fitted.then(() => {
+            let was = container.clientWidth;
+            new ResizeObserver(() => {
+                if (_ptyTerm !== term || !container.clientWidth || container.clientWidth === was) return;
+                was = container.clientWidth;
+                fit(container.offsetHeight);
+            }).observe(container);
+        });
 
         // Mouse-wheel: scroll xterm, don't propagate to page
         container.addEventListener('wheel', e => { e.preventDefault(); }, { passive: false });
