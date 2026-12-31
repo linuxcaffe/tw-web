@@ -41,7 +41,10 @@ Type `exit` to close it.
 
 The title bar says what's running, and why, when a hook gave a reason.
 When a command finishes, the console prints `[done]`; press any key to close it, and the page refreshes, since the command may have changed any task.
-Task information shown in `less` needs only `q`: with Taskwarrior 2.7 and `pager.info=less -FRX` in your taskrc, it starts at the top, the arrow keys and `Space` move through it, and `q` closes the console too.
+Task information shown in `less` needs only `q`: with Taskwarrior 2.7 and `pager.info=less -FR` in your taskrc, it starts at the top, the arrow keys, `Space`, the mouse wheel or a finger move through it, and `q` closes the console too.
+(With `less -FRX`, only the keys do.)
+
+On a phone, drag up or down to scroll what's in the console; the page stays where it is.
 
 While it's open, the console stays under the nav bar, however far you've scrolled the page.
 

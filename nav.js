@@ -274,6 +274,32 @@
         // Mouse-wheel: scroll xterm, don't propagate to page
         container.addEventListener('wheel', e => { e.preventDefault(); }, { passive: false });
 
+        // A finger's drag, up or down, stays in the terminal: xterm scrolls what it kept. In a program that
+        // fills the screen (less, vit) it kept nothing, so there each row dragged is a wheel step, which xterm
+        // sends as an arrow key, or as the mouse's if the program asked for that. Sideways it pans the terminal
+        let drag = null;
+        container.addEventListener('touchstart', e => {
+            const t = e.touches[0];
+            drag = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: t.clientY, axis: '' } : null;
+        }, { capture: true, passive: true });
+        container.addEventListener('touchmove', e => {
+            if (!drag || e.touches.length > 1) return;
+            const t = e.touches[0];
+            drag.axis ||= Math.abs(t.clientX - drag.x) > Math.abs(t.clientY - drag.y) ? 'x' : 'y';
+            if (drag.axis === 'x') return;
+            if (e.cancelable) e.preventDefault();
+            if (term.buffer.active.type !== 'alternate' && term.modes.mouseTrackingMode === 'none') return;
+            e.stopPropagation();
+            const row = term._core?._renderService?.dimensions?.css?.cell?.height || 17;
+            const rows = Math.trunc((drag.at - t.clientY) / row);
+            drag.at -= rows * row;
+            for (let i = Math.abs(rows); i > 0; i--) {
+                container.querySelector('.xterm-screen')?.dispatchEvent(new WheelEvent('wheel', {
+                    deltaY: Math.sign(rows), deltaMode: WheelEvent.DOM_DELTA_LINE,
+                    clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
+            }
+        }, { capture: true, passive: false });
+
         // Drag-to-resize handle
         const handle = document.getElementById('tw-pty-resize-handle');
         handle?.addEventListener('mousedown', e => {
@@ -306,9 +332,10 @@
         };
         let _sessionEnded = false;
         function _closePty() {
+            if (_ptyTerm !== term) return;      // closed already, and perhaps the next command's by now
             out.classList.remove('pty-mode');
             _hideCmdOutput();
-            if (_ptyTerm === term) { term.dispose(); _ptyTerm = null; }
+            term.dispose(); _ptyTerm = null;
         }
 
         ws.onopen = async () => {
