@@ -15,6 +15,8 @@ It's a genuine terminal, not a copy of one, so anything that works in your shell
 **When you type a command** in the command bar: `253 mod project:home`, `ghistory`, `diag`.
 See [The command bar](command-bar.md).
 
+**When you press `i`** on the outlined task, in any view: it shows the task's information.
+
 **When a hook asks for it.**
 tw-web runs your hooks with no terminal attached, and tells them so (`TW_NOINTERACT=1`).
 A well-behaved hook that needs to ask you something says so instead of hanging, and tw-web runs the same command again in the console, where the hook can ask.
@@ -39,6 +41,9 @@ Type `exit` to close it.
 
 The title bar says what's running, and why, when a hook gave a reason.
 When a command finishes, the console prints `[done]`; press any key to close it, and the page refreshes, since the command may have changed any task.
+Task information shown in `less` needs only `q`: with Taskwarrior 2.7 and `pager.info=less -FRX` in your taskrc, it starts at the top, the arrow keys and `Space` move through it, and `q` closes the console too.
+
+While it's open, the console stays under the nav bar, however far you've scrolled the page.
 
 Drag the console's bottom edge to make it taller or shorter; tw-web remembers the height.
 The **×** closes it at any time.
