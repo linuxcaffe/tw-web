@@ -28,7 +28,7 @@ def repos(app_module, monkeypatch, tmp_path):
     git(dev, 'push', '-q', '--tags', 'origin', 'main')
     subprocess.run(['git', 'clone', '-q', str(remote), str(web)], check=True, env=ENV, capture_output=True)
     monkeypatch.setattr(app_module, '_WEB_DIR', web)
-    monkeypatch.setattr(app_module, '_update_state', {'checked': None, 'ok': None})
+    monkeypatch.setattr(app_module, '_update_state', {'checked': None, 'ok': None, 'good': None, 'failing': None})
 
     def publish(*subjects):
         for s in subjects:
@@ -51,6 +51,38 @@ def test_version_after_a_fetch_says_what_is_new(client, app_module, repos):
     d = client.get('/api/version', headers=LOCAL).get_json()
     assert d['behind'] == 2 and d['subjects'] == ['Sync: a feature', 'Calendar: a fix']
     assert d['can_update'] is True and d['checked'] is not None
+
+
+def test_checks_that_keep_failing_are_told(client, app_module, repos, monkeypatch):
+    """s5 2026-12-31: Codeberg timed out, and 'couldn't check' looked just like 'nothing new'."""
+    web, publish = repos
+    now = [1_800_000_000.0]
+    monkeypatch.setattr(app_module.time, 'time', lambda: now[0])
+    stale = lambda: client.get('/api/version', headers=LOCAL).get_json()['stale_since']
+    assert stale() is None, 'not checked yet'
+    assert app_module._fetch_web()
+    good = now[0]
+    git(web, 'remote', 'set-url', 'origin', '/nonexistent')
+    now[0] += 3600
+    assert not app_module._fetch_web()
+    assert stale() is None, 'one failure is only a moment offline'
+    now[0] += 3 * 3600
+    assert not app_module._fetch_web()
+    assert stale() == good, 'since the last check that worked'
+    git(web, 'remote', 'set-url', 'origin', str(web.parent / 'remote.git'))
+    assert app_module._fetch_web()
+    assert stale() is None, 'a check that works clears it'
+
+
+def test_never_checked_since_the_start_counts_from_the_first_failure(client, app_module, repos, monkeypatch):
+    web, _ = repos
+    now = [1_800_000_000.0]
+    monkeypatch.setattr(app_module.time, 'time', lambda: now[0])
+    git(web, 'remote', 'set-url', 'origin', '/nonexistent')
+    app_module._fetch_web()
+    now[0] += 4 * 3600
+    app_module._fetch_web()
+    assert client.get('/api/version', headers=LOCAL).get_json()['stale_since'] == 1_800_000_000.0
 
 
 def test_update_pulls_and_reports_the_new_version(client, app_module, repos):

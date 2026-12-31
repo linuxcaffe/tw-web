@@ -23,6 +23,7 @@ Click it, say yes, and tw-web updates itself: the server pulls the new version, 
 It takes a few seconds, and your tasks aren't touched.
 
 The server looks for updates every hour, and also when you sync (see [Syncing](sync.md)), so the pill is never far behind.
+If it hasn't been able to check for three hours or more, the version line says so: `last update check 5 h ago`.
 
 ## When it can't
 

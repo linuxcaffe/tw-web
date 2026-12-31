@@ -1644,7 +1644,9 @@ def server_restart():
 # /api/update pulls (fast-forward only, on main, with no local edits, so work in progress is safe).
 _WEB_DIR = Path(__file__).resolve().parent
 UPDATE_CHECK_EVERY = 3600
-_update_state = {'checked': None, 'ok': None}
+STALE_AFTER = 3 * 3600      # checks failing for this long are told; less is a phone out of reach for a while
+# checked, ok: the last check. good: the last one that worked. failing: the first of the failures since
+_update_state = {'checked': None, 'ok': None, 'good': None, 'failing': None}
 
 def _web_git(*args, timeout=TASK_TIMEOUT):
     try:
@@ -1656,14 +1658,24 @@ def _web_git(*args, timeout=TASK_TIMEOUT):
 def _fetch_web():
     """Fetch tw-web's upstream (network). True when it worked."""
     ok = _web_git('fetch', '-q', timeout=FETCH_TIMEOUT) is not None
-    _update_state.update(checked=time.time(), ok=ok)
+    now = time.time()
+    _update_state.update(checked=now, ok=ok, **({'good': now, 'failing': None} if ok else
+                                                {'failing': _update_state['failing'] or now}))
     return ok
+
+def _stale_since():
+    """When updates were last checked for, if checks have kept failing since; else None. Without it a
+    failed check looks like "nothing new" (s5 2026-12-31)."""
+    s = _update_state
+    if not s['failing'] or s['checked'] - s['failing'] < STALE_AFTER:
+        return None
+    return s['good'] or s['failing']
 
 def _version_info():
     described = _web_git('describe', '--tags', '--always')
     if described is None:
         return {'version': None, 'behind': 0, 'subjects': [], 'can_update': False,
-                'reason': 'not a git checkout', 'checked': _update_state['checked']}
+                'reason': 'not a git checkout', 'checked': _update_state['checked'], 'stale_since': None}
     # v2.0.0-27-g5627e03 → v2.0.0-27 (the commit hash says nothing to a reader)
     version = re.sub(r'-g[0-9a-f]+$', '', described)
     branch = _web_git('rev-parse', '--abbrev-ref', 'HEAD') or ''
@@ -1677,7 +1689,7 @@ def _version_info():
     if reason and branch == 'main' and edits and not help_only:
         reason = 'there are local changes outside docs/help/'
     return {'version': version, 'behind': behind, 'subjects': subjects, 'can_update': not reason,
-            'reason': reason, 'checked': _update_state['checked'], 'edits': edits,
+            'reason': reason, 'checked': _update_state['checked'], 'stale_since': _stale_since(), 'edits': edits,
             'can_send': branch == 'main' and help_only and ahead == 0}
 
 # Help edits made on a station (djp edits help pages on the phone) can be sent home: anything

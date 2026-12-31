@@ -17,6 +17,19 @@ check(async pg => {
     const pill = pg.locator('#tw-update-pill');
     expect(!(await pill.isVisible()), 'pill shown with nothing new');
 
+    // Checks that keep failing are told beside the version, or they'd look like "nothing new"
+    const reopen = async () => { await pg.click('.tw-menu-header img'); await sleep(400); await pg.click('#tw-logo-btn'); await sleep(400); };
+    const line = () => pg.locator('#tw-cache-ver').textContent();
+    info = { ...info, stale_since: Date.now() / 1000 - 5 * 3600 - 60 };
+    await reopen();
+    expect(await line() === 'v2.0.0-27 · last update check 5 h ago', `failing checks: ${JSON.stringify(await line())}`);
+    info = { ...info, stale_since: Date.now() / 1000 - 50 * 3600 };
+    await reopen();
+    expect(await line() === 'v2.0.0-27 · last update check 2 d ago', `for days: ${JSON.stringify(await line())}`);
+    info = { ...info, stale_since: null };
+    await reopen();
+    expect(await line() === 'v2.0.0-27', 'the note stays after a check that worked');
+
     // Two commits upstream: the pill appears when the menu opens again
     info = { ...info, behind: 2, subjects: ['Sync: a feature', 'Calendar: a fix'] };
     await pg.click('.tw-menu-header img');          // the header closes the menu

@@ -274,31 +274,37 @@
         // Mouse-wheel: scroll xterm, don't propagate to page
         container.addEventListener('wheel', e => { e.preventDefault(); }, { passive: false });
 
-        // A finger's drag, up or down, stays in the terminal: xterm scrolls what it kept. In a program that
-        // fills the screen (less, vit) it kept nothing, so there each row dragged is a wheel step, which xterm
-        // sends as an arrow key, or as the mouse's if the program asked for that. Sideways it pans the terminal
-        let drag = null;
+        // A finger's drag, up or down, scrolls the terminal (its touch-action keeps the page still). In a program
+        // that fills the screen (less, vit) xterm has kept nothing to scroll, so there each row dragged is a wheel
+        // step, which xterm sends as an arrow key, or as the mouse's if the program asked for that.
+        // Listened to on the touched element itself: xterm replaces its rows as it draws, and the moves
+        // of a finger go on arriving at the row it first touched, in the page or not
         container.addEventListener('touchstart', e => {
-            const t = e.touches[0];
-            drag = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, at: t.clientY, axis: '' } : null;
+            if (e.touches.length !== 1) return;
+            const el = e.target;
+            let at = e.touches[0].clientY;
+            const move = ev => {
+                if (_ptyTerm !== term) return;
+                ev.stopPropagation();       // xterm's own scrolling stops when its row goes
+                const t = ev.touches[0];
+                const row = term._core?._renderService?.dimensions?.css?.cell?.height || 17;
+                const rows = Math.trunc((at - t.clientY) / row);
+                if (!rows) return;
+                at -= rows * row;
+                if (term.buffer.active.type !== 'alternate' && term.modes.mouseTrackingMode === 'none') { term.scrollLines(rows); return; }
+                for (let i = Math.abs(rows); i > 0; i--) {
+                    container.querySelector('.xterm-screen')?.dispatchEvent(new WheelEvent('wheel', {
+                        deltaY: Math.sign(rows), deltaMode: WheelEvent.DOM_DELTA_LINE,
+                        clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
+                }
+            };
+            const end = () => {
+                el.removeEventListener('touchmove', move);
+                for (const type of ['touchend', 'touchcancel']) el.removeEventListener(type, end);
+            };
+            el.addEventListener('touchmove', move, { passive: true });
+            for (const type of ['touchend', 'touchcancel']) el.addEventListener(type, end);
         }, { capture: true, passive: true });
-        container.addEventListener('touchmove', e => {
-            if (!drag || e.touches.length > 1) return;
-            const t = e.touches[0];
-            drag.axis ||= Math.abs(t.clientX - drag.x) > Math.abs(t.clientY - drag.y) ? 'x' : 'y';
-            if (drag.axis === 'x') return;
-            if (e.cancelable) e.preventDefault();
-            if (term.buffer.active.type !== 'alternate' && term.modes.mouseTrackingMode === 'none') return;
-            e.stopPropagation();
-            const row = term._core?._renderService?.dimensions?.css?.cell?.height || 17;
-            const rows = Math.trunc((drag.at - t.clientY) / row);
-            drag.at -= rows * row;
-            for (let i = Math.abs(rows); i > 0; i--) {
-                container.querySelector('.xterm-screen')?.dispatchEvent(new WheelEvent('wheel', {
-                    deltaY: Math.sign(rows), deltaMode: WheelEvent.DOM_DELTA_LINE,
-                    clientX: t.clientX, clientY: t.clientY, bubbles: true, cancelable: true }));
-            }
-        }, { capture: true, passive: false });
 
         // Drag-to-resize handle
         const handle = document.getElementById('tw-pty-resize-handle');
@@ -562,7 +568,7 @@
     border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 #tw-pty-titlebar span { opacity: 0.6; }
-#tw-pty-container { padding: 2px 0; background: #0a0a0a; }
+#tw-pty-container { padding: 2px 0; background: #0a0a0a; touch-action: pan-x; }   /* a drag up or down is the terminal's */
 #tw-pty-container .xterm { padding: 2px 6px; }
 #tw-pty-container .xterm-viewport { overflow-y: auto !important; }
 .tw-inp-clear {
@@ -3034,7 +3040,9 @@ select.tw-settings-input option { background: #1a2a3a; color: #ecf0f1; }
         } catch { return; }
         const v = _versionInfo, ver = document.getElementById('tw-cache-ver');
         const pill = document.getElementById('tw-update-pill');
-        if (ver && v.version) ver.textContent = v.version;
+        // Checks that keep failing (offline, or the host is down) would otherwise look like "nothing new"
+        const h = v.stale_since ? Math.floor((Date.now() / 1000 - v.stale_since) / 3600) : 0;
+        if (ver && v.version) ver.textContent = v.version + (h > 0 ? ` · last update check ${h < 48 ? h + ' h' : Math.floor(h / 24) + ' d'} ago` : '');
         if (!pill) return;
         const show = v.behind > 0;
         pill.style.display = show ? '' : 'none';
