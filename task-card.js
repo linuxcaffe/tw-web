@@ -351,6 +351,8 @@ async function _getLaunchers() {
         _annLaunchers = {};
         for (const [k, v] of Object.entries(d.annotation_launchers || {}))
             _annLaunchers[k.toLowerCase()] = v;
+        // Cards drawn before this came show such a note as plain text: make it the link it should be
+        document.querySelectorAll('.card-ann').forEach(el => { el.innerHTML = linkifyAnnotation(el.textContent); });
     } catch { _annLaunchers = {}; }
     return _annLaunchers;
 }
