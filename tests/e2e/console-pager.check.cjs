@@ -42,6 +42,7 @@ check(async pg => {
         expect(await until(() => !pagers(), 4000), 'x leaves a pager running: ' + pagers());
         await run('projects');
         expect(await until(async () => /any key to close/.test(await screen(pg))), 'other commands wait for a key:\n' + await screen(pg));
+        expect(!/override/.test(await screen(pg)), "the console's own rc. settings are not announced:\n" + await screen(pg));
     } finally {
         fs.writeFileSync(rc, before);
     }

@@ -832,11 +832,30 @@ def _pty_argv(payload, shell_bin):
     return ['task'] + shlex.split(cmd), False
 
 
+# What verbose=on stands for (Taskwarrior's Context.cpp)
+_ALL_VERBOSE = ('affected,blank,context,default,edit,filter,footnote,header,label,new-id,new-uuid,'
+                'override,project,recur,special,sync')
+
+
+def _without_override(verbose):
+    """A verbose setting that says all it did but the rc. overrides; None when it doesn't tell those."""
+    if verbose.lower() in ('on', '1', 'yes', 'y', 'true', 't'):
+        verbose = _ALL_VERBOSE
+    words = verbose.split(',')
+    if 'override' not in words:
+        return None
+    if 'footnote' not in words:
+        words.append('footnote')            # override implies it
+    return ','.join(w for w in words if w != 'override')
+
+
 def _waiting_pager(marks):
     """rc. overrides for a console `task`, so that info (or a report) in less needs one q and no second
     key: where the taskrc's pager.info or pager.report is less, it waits even for a short text (-+F). It
     leaves the file `open` in the folder `marks` when it starts, and `read` once it has been read.
-    Another pager, or none, or Taskwarrior before 2.7: no override, and the console waits for a key."""
+    Another pager, or none, or Taskwarrior before 2.7: no override, and the console waits for a key.
+    Where verbose announces overrides, it is told not to, or these would end every command's output
+    (any rc. typed in the console goes unannounced too)."""
     v = run_task_command(['task', '_version'], readonly=True)
     v = re.match(r'(\d+)\.(\d+)', v['stdout'].strip()) if v['success'] else None
     if not v or not (2, 7) <= tuple(map(int, v.groups())) < (3, 0):
@@ -848,6 +867,11 @@ def _waiting_pager(marks):
         pager = r['stdout'].strip() if r['success'] else ''
         if re.fullmatch(r'(\S*/)?less(\s+[\w+=-]+)*', pager):
             out.append(f'{key}=: > {opened}; {pager} -+F && : > {read}')
+    if out:
+        r = run_task_command(['task', '_get', 'rc.verbose'], readonly=True)
+        quiet = _without_override(r['stdout'].strip()) if r['success'] else None
+        if quiet:
+            out.append(f'rc.verbose={quiet}')
     return out
 
 

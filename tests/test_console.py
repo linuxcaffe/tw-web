@@ -240,3 +240,27 @@ def test_less_waits_and_says_when_it_was_read(app_module, monkeypatch, tmp_path,
     monkeypatch.setattr(app_module, 'run_task_command', fake)
     want = [f'rc.pager.info=: > {tmp_path}/open; {pager} -+F && : > {tmp_path}/read'] if paged else []
     assert app_module._waiting_pager(tmp_path) == want
+
+
+@pytest.mark.parametrize('verbose, quiet', [
+    ('affected,blank,override,recur', 'affected,blank,recur,footnote'),       # override implies footnote
+    ('footnote,override', 'footnote'),
+    ('on', 'affected,blank,context,default,edit,filter,footnote,header,label,new-id,new-uuid,project,recur,'
+           'special,sync'),
+    ('override', 'footnote'),
+    ('nothing', None), ('affected,footnote', None), ('off', None),
+])
+def test_the_consoles_own_overrides_are_not_announced(app_module, monkeypatch, tmp_path, verbose, quiet):
+    """With `override` in verbose, every console command ended in the long rc.pager lines tw-web adds."""
+    said = {'rc.pager.info': 'less -FR', 'rc.verbose': verbose}
+    monkeypatch.setattr(app_module, 'run_task_command', lambda args, **k: {
+        'success': True, 'stderr': '', 'stdout': ('2.7.0' if args[1] == '_version' else said.get(args[2], '')) + '\n'})
+    got = [a for a in app_module._waiting_pager(tmp_path) if a.startswith('rc.verbose')]
+    assert got == ([f'rc.verbose={quiet}'] if quiet else [])
+
+
+def test_no_pager_leaves_verbose_alone(app_module, monkeypatch, tmp_path):
+    said = {'rc.verbose': 'footnote,override'}
+    monkeypatch.setattr(app_module, 'run_task_command', lambda args, **k: {
+        'success': True, 'stderr': '', 'stdout': ('2.7.0' if args[1] == '_version' else said.get(args[2], '')) + '\n'})
+    assert app_module._waiting_pager(tmp_path) == []
